@@ -1,0 +1,54 @@
+{
+  "id": "TOL-309",
+  "title": "平面度在配合面上转换为转角变异 arctan(t/h)，不是零",
+  "category": "tolerance",
+  "applies_to": "flatness_contact",
+  "applies_to_all": [
+    "flatness_contact",
+    "planar_joint"
+  ],
+  "evidence_required": [
+    "平面度公差 t",
+    "接触特征长度 h（配合面接触长度）",
+    "关节/接触类型（平面、圆柱、边滑块…）",
+    "该平面度是否已进入矢量环"
+  ],
+  "predicate": "平面度不得按 0 处理：在平面关节上产生转角变异 arctan(t/h)（式13）与平移变异 ±t/2；方向由接触类型决定，须以零长度矢量加入矢量环",
+  "verdict": {
+    "fail_if": "图纸标了平面度但分析中按 0 处理，或只计入平移未计入转角",
+    "pass_if": "按 arctan(t/h) 计入转角变异，并注明特征长度 h 与关节类型",
+    "na_if": "该配合面无平面度标注，或为分型面/非定位面"
+  },
+  "counterexample": "平面度 0.05、接触长度 50mm 的安装面：转角变异 arctan(0.05/50)≈0.057°，看似很小，但长悬臂放大后末端偏移可达 0.1mm 量级；原文算例显示忽略形位公差会让装配变异估计偏差约 10%。",
+  "source": {
+    "type": "handbook",
+    "title": "Chase, Gao, Magleby & Sorensen (1996), IIE Transactions 28(10):795-807",
+    "locator": "chase_1996_gdt.txt §5.1 式(13) (p.800)",
+    "quote": "The rotation variation for the block on a plane surface in Fig. 5 is related to the flatness tolerance zone and the contact length of the block",
+    "note": "原文式(13)：转角变异 = arctan(平面度公差带 / 特征长度)；平移变异为 ±α/2（α 为公差带宽度）。原文强调「The nature of the contact between mating surfaces determines how feature variations propagate」。"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "tolerance",
+  "severity": "minor",
+  "evidence_spec": [
+    "平面度 t",
+    "接触特征长度 h",
+    "关节类型",
+    "计算出的转角与平移变异"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "tolerance",
+  "aspect_name": "公差分析",
+  "scope": {
+    "process": "tolerance"
+  }
+}

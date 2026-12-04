@@ -1,0 +1,49 @@
+{
+  "id": "DFM-104",
+  "title": "型腔清角半径小于可达刀具半径（让刀与振刀）",
+  "category": "manufacturability",
+  "applies_to": "pocket_internal_corner",
+  "evidence_required": [
+    "型腔深度 H",
+    "侧壁内圆角半径 R",
+    "型腔最小宽度 W",
+    "是否有清角/电火花工艺标注"
+  ],
+  "predicate": "R < max(0.5mm, H/8)（比例区间 H/6–H/10）∧ ¬has_edm_or_clearance_note",
+  "verdict": {
+    "fail_if": "R < H/8 或 R < 0.5mm，且无电火花/清角工艺说明",
+    "pass_if": "R ≥ H/6 且 R 落在标准刀具半径集合内",
+    "na_if": "H/8 ≤ R < H/6（灰区）；型腔无法识别或缺深度数据；已标注电火花清角"
+  },
+  "counterexample": "100×80mm、深 40mm 的型腔四角标 R2，只能用 φ4 立铣刀，悬伸 40mm（L/D=10）必然让刀振刀，实际做出 R3.5 且侧壁带锥度，方角件装不进去。",
+  "source": {
+    "type": "inferred",
+    "title": "由立铣刀悬伸/直径 ≤ 4–5 的上限反推的型腔清角要求",
+    "url": null,
+    "note": "内角半径须 ≥ 刀具半径为通用要求，未核对手册条目；R ≥ H/6~H/8 为经验推导"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "CNC 铣削",
+  "severity": "major",
+  "evidence_spec": [
+    "型腔深度 H",
+    "侧壁内圆角半径 R",
+    "型腔最小宽度 W",
+    "是否有清角/电火花工艺标注"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {
+    "process": "cnc"
+  }
+}

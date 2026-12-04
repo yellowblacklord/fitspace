@@ -1,0 +1,52 @@
+{
+  "id": "DFA-202",
+  "title": "取消独立紧固件，整体紧固优先（成本序 snap < 弯折 < 铆接 < 螺纹）",
+  "category": "assembly",
+  "applies_to": "threaded_fastener",
+  "evidence_required": [
+    "紧固件清单与数量",
+    "被连两件材料",
+    "是否要求可重复拆装",
+    "是否标准件接口",
+    "原文成本序"
+  ],
+  "predicate": "n_separate_fasteners=0 → pass；否则逐处检查是否存在可行整体紧固方案",
+  "verdict": {
+    "fail_if": "存在螺纹紧固件且同材、无重复拆装要求、可改卡扣/整体铰链/铆接",
+    "pass_if": "全部整体紧固，或保留螺钉有记录理由",
+    "na_if": "外购标准子装配接口，或连接承担密封/电性能"
+  },
+  "counterexample": "电机驱动组件 7 个螺钉全部不满足三准则；改为卡装塑料盖后，被消除项对应的 97.4 s 组装时间消失，新盖仅需 4 s 且免一次重定向。",
+  "source": {
+    "type": "handbook",
+    "title": "Boothroyd et al., 3rd Ed.",
+    "locator": "13_Chapter03.xhtml §3.2.2（txt L6305-6310）",
+    "quote": "listed in the order of increasing manual assembly cost",
+    "note": "四项排序：Snap fitting / Plastic bending / Riveting / Screw fastening"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "assembly",
+  "severity": "major",
+  "evidence_spec": [
+    "紧固件清单与数量",
+    "被连两件材料",
+    "是否要求可重复拆装",
+    "是否标准件接口",
+    "原文成本序"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  }
+}

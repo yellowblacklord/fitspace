@@ -1,0 +1,47 @@
+{
+  "id": "TOL-305",
+  "title": "均值漂移 mi 必须显式给定，它决定结果落在 WC 与 RSS 之间何处",
+  "category": "tolerance",
+  "applies_to": "process_mean_shift",
+  "evidence_required": [
+    "各尺寸 mi 取值及依据",
+    "含 mi 的累积式",
+    "六西格玛模型的 Cpi 与 mi"
+  ],
+  "predicate": "mi=1 退化为 WC，mi=0 退化为 RSS；工序存在单向漂移时必须给 mi",
+  "verdict": {
+    "fail_if": "声称对称正态、未给 mi，而工序已知有磨损/热/装夹漂移",
+    "pass_if": "mi 逐项给出并有工艺依据",
+    "na_if": "单工序且无长期漂移证据（须写明依据）"
+  },
+  "counterexample": "认定所有尺寸均值漂移为零，但该工序有刀具磨损且换刀周期内单向漂移，报告按 mi=0 报 yield，量产后首检整批超差。",
+  "source": {
+    "type": "handbook",
+    "title": "Chase & Parkinson (1991)",
+    "locator": "chase_survey.txt p.3",
+    "quote": "If all the mi are set to 1.0, the result is a WC model.",
+    "note": "同句后半：mi 全为 0 则退化为 RSS"
+  },
+  "confidence": "high",
+  "automatable": "manual",
+  "process": "tolerance",
+  "applies_to_all": [
+    "process_mean_shift"
+  ],
+  "severity": "minor",
+  "evidence_spec": [
+    "各尺寸 mi 取值及依据",
+    "含 mi 的累积式",
+    "六西格玛模型的 Cpi 与 mi"
+  ],
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "tolerance",
+  "aspect_name": "公差分析",
+  "scope": {
+    "process": "tolerance"
+  }
+}

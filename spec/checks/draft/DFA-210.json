@@ -1,0 +1,55 @@
+{
+  "id": "DFA-210",
+  "title": "紧固操作空间：孔心到障碍面 ≥16mm",
+  "category": "clearance",
+  "applies_to": "fastener_hole_near_wall",
+  "evidence_required": [
+    "孔心到最近障碍面距离",
+    "工具回旋空间",
+    "可视性",
+    "紧固方式与规格"
+  ],
+  "predicate": "min distance(hole_center, obstructing_surface) ≥ 16mm 且工具可自开口侧进入",
+  "verdict": {
+    "fail_if": "孔心到障碍面 <16mm（原文：a further time of 2 or 3 s is necessary），或位于盒形内腔深处只能靠触觉",
+    "pass_if": "≥16mm，工具自开口侧直接可达",
+    "na_if": "专用工装自侧面/底部驱动，或卡扣/自锁无需工具"
+  },
+  "counterexample": "控制器中固定金属框架的螺钉位于盒形基体内部，原文明确 access for the insertion of these screws is very restricted；改为平板基体自上方装配后接近不再受限。",
+  "source": {
+    "type": "handbook",
+    "title": "Boothroyd et al., 3rd Ed.",
+    "locator": "13_Chapter03.xhtml §3.2.2/§3.21（txt L6441, L6767, L7067）",
+    "quote": "When the distance from the obstructing surface to the hole center is greater than 16 mm, the surface has no effect on the manipulations",
+    "note": "16mm 来自单一实验图（Figure 3.29），属下限经验值，不宜外推"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "clearance",
+  "severity": "major",
+  "evidence_spec": [
+    "孔心到最近障碍面距离",
+    "工具回旋空间",
+    "可视性",
+    "紧固方式与规格"
+  ],
+  "detector": {
+    "name": "clearance.tool_access",
+    "params": {}
+  },
+  "samples": {
+    "violating": "samples/DFA-210/bad.step",
+    "passing": "samples/DFA-210/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "evaluator": {
+    "id": "tool_clearance"
+  },
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  }
+}

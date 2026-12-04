@@ -1,0 +1,54 @@
+{
+  "id": "PLA-406",
+  "title": "螺柱壁厚 ≤0.6T、高 ≤5T、根部厚 ≤0.7T，内外斜度 0.25°/0.50°",
+  "category": "manufacturability",
+  "applies_to": "boss_wall",
+  "evidence_required": [
+    "螺柱外径/内径/单边壁厚",
+    "螺柱高度与根部圆角",
+    "到主壁距离",
+    "外观面对应处是否减料"
+  ],
+  "predicate": "boss_wall ≤0.6T；h ≤5T；root_thickness ≤0.7T；OD=2×ID；斜度内 0.25° 外 0.50°；根部圆角 0.25~0.5T；不得孤立、不得紧贴主壁",
+  "verdict": {
+    "fail_if": "螺柱壁厚 >0.6T 或高 >5T 或根部厚 >0.7T；紧贴主壁形成厚料；孤立无筋",
+    "pass_if": "壁厚/高度/根部/径比/斜度均在区间，且以筋连壁、根部有圆角、外观面已减料",
+    "na_if": "零件上无螺柱/支柱特征"
+  },
+  "counterexample": "自攻螺钉柱外径过大、单边壁厚接近主壁（1.0T），柱根与主壁连成厚料，外观面正对柱位出现圆形缩水；柱高 8T，拧螺钉时沿熔接痕径向开裂。",
+  "source": {
+    "type": "handbook",
+    "title": "面向制造和装配的产品设计指南（钟元）第2版",
+    "locator": "p.140-141",
+    "quote": "为避免零件表面缩水和产生气孔，支柱的厚度不应该超过零件壁厚的0.6倍",
+    "note": "5T/0.7T/0.25°/0.50° 见 p.140-141 第 1、3、5、6 条"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "manufacturability",
+  "applies_to_all": [
+    "boss_wall",
+    "boss_height"
+  ],
+  "severity": "major",
+  "evidence_spec": [
+    "螺柱外径/内径/单边壁厚",
+    "螺柱高度与根部圆角",
+    "到主壁距离",
+    "外观面对应处是否减料"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "injection",
+  "aspect_name": "注塑件设计",
+  "scope": {
+    "process": "injection"
+  }
+}

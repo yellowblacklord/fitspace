@@ -1,0 +1,49 @@
+{
+  "id": "TOL-307",
+  "title": "装配时的小运动学调整必须作为依赖变量求解",
+  "category": "tolerance",
+  "applies_to": "kinematic_assembly_model",
+  "evidence_required": [
+    "矢量环与关节约束清单",
+    "独立变量/依赖变量划分",
+    "名义装配求解结果",
+    "灵敏度矩阵来源"
+  ],
+  "predicate": "变异通过配合件间的小运动学调整传播；须先解环方程求名义，再对制造公差求变异",
+  "verdict": {
+    "fail_if": "把接触点位置/相对转角当固定量，只叠加尺寸公差",
+    "pass_if": "环方程与约束已建立，依赖变量已求解",
+    "na_if": "完全刚性、无相对调整余量的纯一维堆叠"
+  },
+  "counterexample": "两件斜面配合的装配，评审假设接触点固定，只叠加三个尺寸；实际每套零件装配时接触点不同，报告仍宣称变异 ±0.03。",
+  "source": {
+    "type": "handbook",
+    "title": "Gao, Chase & Magleby (1998)",
+    "locator": "chase_3d.txt p.6",
+    "quote": "If it is not included, variation estimates and predicted rejects will be incorrect",
+    "note": "p.3 列出尺寸/形位/运动学调整三大变异源"
+  },
+  "confidence": "high",
+  "automatable": "manual",
+  "process": "tolerance",
+  "applies_to_all": [
+    "kinematic_assembly_model"
+  ],
+  "severity": "minor",
+  "evidence_spec": [
+    "矢量环与关节约束清单",
+    "独立变量/依赖变量划分",
+    "名义装配求解结果",
+    "灵敏度矩阵来源"
+  ],
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "tolerance",
+  "aspect_name": "公差分析",
+  "scope": {
+    "process": "tolerance"
+  }
+}

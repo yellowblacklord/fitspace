@@ -1,0 +1,43 @@
+{
+  "id": "DFM-001",
+  "title": "多面配合时只让两个基准面贴合，其余面留间隙",
+  "category": "fit",
+  "applies_to": "planar_mating_pair",
+  "evidence_required": [
+    "contact_face_pairs",
+    "coincident_normal",
+    "area_each"
+  ],
+  "predicate": "若两零件之间存在 >2 个法向共线的接触面，则约束冗余，应只保留两个基准面贴合，其余面留 0.1~0.3mm 间隙",
+  "verdict": {
+    "fail_if": "法向共线且距离<0.05mm 的接触面对数 > 2",
+    "pass_if": "共线接触面对数 <= 2，或其余面间隙 >= 0.1mm",
+    "na_if": "接触面无法可靠识别（模型为简化表示）"
+  },
+  "counterexample": "四面贴合：四个面都做成紧配合，装配时受平面度误差影响必然有一个面先接触，另外三个面形成过约束，导致装配困难或强制变形。",
+  "source": {
+    "type": "video",
+    "title": "机械设计中最容易被误解的特征",
+    "url": "https://www.bilibili.com/video/BV1523T65ESe/",
+    "note": "视频内容未自动抓取；本条由搜索摘要中的要点转述，待人工核对"
+  },
+  "confidence": "low",
+  "automatable": "partial",
+  "severity": "major",
+  "evidence_spec": [
+    "contact_face_pairs",
+    "coincident_normal",
+    "area_each"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

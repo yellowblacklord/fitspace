@@ -1,0 +1,54 @@
+{
+  "id": "TOL-311",
+  "title": "柔性/薄壁件装配不能用刚体公差模型判定",
+  "category": "tolerance",
+  "applies_to": "compliant_assembly",
+  "applies_to_all": [
+    "compliant_assembly",
+    "thin_panel",
+    "large_span_sheet"
+  ],
+  "evidence_required": [
+    "零件柔度判据（薄壁、大跨距、装配力下可变形）",
+    "装配力/夹紧力是否显著改变形状",
+    "是否用刚体矢量环分析",
+    "是否评估连接处应力（FEM/模态法）"
+  ],
+  "predicate": "柔性件（薄壁、大跨距）装配时形状缺陷会与装配力耦合产生应力：刚体公差模型只算几何间隙，不算装配应力，不能作为连接可靠性的判据；须用 FEM 或形状缺陷模态法评估",
+  "verdict": {
+    "fail_if": "对可变形薄壁件只用刚体公差叠加下结论，未评估装配应力或连接过载",
+    "pass_if": "已用 FEM/模态法评估形状缺陷引起的连接应力，或论证刚性假设成立（变形远小于公差）",
+    "na_if": "零件为刚性件（变形 << 公差），或该分析不涉及连接强度"
+  },
+  "counterexample": "航空薄壁结构用刚体矢量环算出间隙合格，但实际装配时强制夹紧把形状缺陷压平，连接孔周围应力超限，服役后出现疲劳裂纹——几何合格不等于力学合格。",
+  "source": {
+    "type": "handbook",
+    "title": "Stricher, Champaney, Thiebaut, Fricero, Using FEM Simulations and Modal Description of Shape Defects（ASME ESDA 2012）",
+    "locator": "asme_2012.txt Abstract",
+    "quote": "perform tolerance analysis on compliant structure ... limit shape defects and connection defects in accordance to mechanical criteria instead of geometrical criteria",
+    "note": "原文用有限元模型 + 形状缺陷的单位模态（unitary modes）描述，通过灵敏度矩阵找出哪些几何缺陷最导致连接过载；属研究级方法，工程上至少要意识到刚体模型的失效边界。"
+  },
+  "confidence": "medium",
+  "automatable": "manual",
+  "process": "tolerance",
+  "severity": "major",
+  "evidence_spec": [
+    "柔度判据",
+    "装配应力评估",
+    "刚体假设是否成立的论证"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "tolerance",
+  "aspect_name": "公差分析",
+  "scope": {
+    "process": "tolerance"
+  }
+}

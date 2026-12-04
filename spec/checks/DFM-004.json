@@ -1,0 +1,44 @@
+{
+  "id": "DFM-004",
+  "title": "禁用区域（keep-out zone）必须显式表达并被检查",
+  "category": "clearance",
+  "applies_to": "keepout_volume",
+  "evidence_required": [
+    "keepout_boxes_or_solids",
+    "part_bounding_volumes",
+    "interference_pairs"
+  ],
+  "predicate": "任何零件的实体不得进入声明的禁用区域（运动包络、装配工具通道、电气/管路通道、人机操作空间）",
+  "verdict": {
+    "fail_if": "零件与任一 keep-out 体的最小距离 < 0（相交）",
+    "pass_if": "全部零件与所有 keep-out 体保持 >= 0 间隙（建议留 1~2mm 工艺余量）",
+    "na_if": "模型未声明任何 keep-out 体"
+  },
+  "counterexample": "只在图纸上手写“此处留空”，模型里没有实体化。结果 3D 装配时没人能自动检查，等到样机阶段才发现扳手伸不进去，只能改结构。**禁用区必须首先是几何，其次才是注释。**",
+  "source": {
+    "type": "expert",
+    "title": "装配/维修可达性通用要求",
+    "url": "",
+    "note": "工业界通用做法，无单一标准条文"
+  },
+  "confidence": "medium",
+  "automatable": "full",
+  "notes": "这条最容易落地：只要 keep-out 以实体形式存在，就退化成 B-rep 距离检查（我们已有能力）。",
+  "severity": "major",
+  "evidence_spec": [
+    "keepout_boxes_or_solids",
+    "part_bounding_volumes",
+    "interference_pairs"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

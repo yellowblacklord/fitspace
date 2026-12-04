@@ -1,0 +1,54 @@
+{
+  "id": "SHM-504",
+  "title": "折弯/翻边高度 ≥ 2T + R，根部 2T+R 内不得有特征挡料",
+  "category": "manufacturability",
+  "applies_to": "bend_height",
+  "evidence_required": [
+    "板厚 T 与折弯半径 R",
+    "折弯边高度 H",
+    "根部 2T+R 内其他特征",
+    "是否曲线翻边"
+  ],
+  "predicate": "H ≥ 2T + R；根部 2T+R 内不得有特征挡料；曲线翻边 H ≤ 4T；折弯边间预留 ≥0.2mm",
+  "verdict": {
+    "fail_if": "H < 2T+R；或根部 2T+R 内有反折压平/抽牙/凸包且无工艺切口；或曲线翻边 H>4T",
+    "pass_if": "H ≥ 2T+R 且根部压料空间干净，曲线翻边 H≤4T",
+    "na_if": "无折弯/翻边特征"
+  },
+  "counterexample": "斜边一侧折弯高度只有 1.2T（远小于 2T+R），折弯时该侧扭曲、折弯边不直角度超差；上部反折压平压得太靠近折弯根部，压不住料，折弯直接失败。",
+  "source": {
+    "type": "handbook",
+    "title": "面向制造和装配的产品设计指南（钟元）第2版",
+    "locator": "p.203",
+    "quote": "钣金件折弯高度至少应为钣金厚度的2倍加上折弯半径，即H≥2T+R",
+    "note": "根部 2T+R 见 p.206 第 4 条；曲线翻边 H≤4T 见 p.219 第 2 条"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "manufacturability",
+  "applies_to_all": [
+    "bend_height",
+    "flange_height"
+  ],
+  "severity": "major",
+  "evidence_spec": [
+    "板厚 T 与折弯半径 R",
+    "折弯边高度 H",
+    "根部 2T+R 内其他特征",
+    "是否曲线翻边"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "sheetmetal",
+  "aspect_name": "钣金件设计",
+  "scope": {
+    "process": "sheetmetal"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "DFA-204",
+  "title": "插入导入：销与孔双侧倒角，宽度约 0.1D、半锥角 <45°",
+  "category": "clearance",
+  "applies_to": "sharp_lead_in_edge",
+  "evidence_required": [
+    "销/孔名义直径 d、D",
+    "倒角宽 w1、w2",
+    "半锥角 θ1、θ2",
+    "无量纲径向间隙 c=(D−d)/D",
+    "是否盲孔（需排气）"
+  ],
+  "predicate": "lead_in_ok = (w1≥0.1d) ∧ (w2≥0.1D) ∧ (θ1<45°) ∧ (θ2<45°)；盲孔须有排气",
+  "verdict": {
+    "fail_if": "导入边为尖边或 θ≥45°，或仅单侧倒角且 c 很小",
+    "pass_if": "销孔均有倒角，w≈0.1D、θ<45°",
+    "na_if": "非插入式配合，或由夹具/机器人强制导向"
+  },
+  "counterexample": "平头无倒角销插入无倒角孔：原文拟合式中无倒角 f(chamfers)=−100，双侧倒角为 −370，插入时间显著变长且易在孔口两点接触卡住。",
+  "source": {
+    "type": "handbook",
+    "title": "Boothroyd et al., 3rd Ed.",
+    "locator": "13_Chapter03.xhtml §3.2.2/§3.14（txt L6593-6595）",
+    "quote": "The maximum width of the chamfer that is effective in reducing the insertion time for both the peg and the hole is approximately 0.1 D .",
+    "note": "θ<45°、10<θ<50 不敏感、c>0.001 均逐字来自原文"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "clearance",
+  "severity": "major",
+  "evidence_spec": [
+    "销/孔名义直径 d、D",
+    "倒角宽 w1、w2",
+    "半锥角 θ1、θ2",
+    "无量纲径向间隙 c=(D−d)/D",
+    "是否盲孔（需排气）"
+  ],
+  "detector": {
+    "name": "chamfer.lead_in",
+    "params": {}
+  },
+  "samples": {
+    "violating": "samples/DFA-204/bad.step",
+    "passing": "samples/DFA-204/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "evaluator": {
+    "id": "chamfer_lead_in"
+  },
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  }
+}

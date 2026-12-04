@@ -1,0 +1,52 @@
+{
+  "id": "DFA-201",
+  "title": "按三准则消减零件数（理论最小零件数 N_min）",
+  "category": "assembly",
+  "applies_to": "redundant_part",
+  "evidence_required": [
+    "装配单元清单（外购标准子装配计为件）",
+    "是否相对已装件有 gross motion",
+    "是否因材料/绝缘必须分离",
+    "是否因其它零件装配必须先分离",
+    "逐件装配顺序"
+  ],
+  "predicate": "N_min = Σ c_i；c_i=1 iff 相对运动 ∨ 材料隔离 ∨ 装配必须分离；c_i=0 的件必须书面保留理由",
+  "verdict": {
+    "fail_if": "存在 c_i=0 的零件（独立紧固件、可并入基体的衬套/垫柱、可与端板合并的盖板）",
+    "pass_if": "全部 c_i=1，或每个 c_i=0 都有书面理由",
+    "na_if": "外购标准子装配，或单件试制无装配分析输入"
+  },
+  "counterexample": "电机驱动组件原 19 个装配项：2 衬套、2 垫柱、塑料衬套与盖板可合并，7 个螺钉理论不必要——理论上只需 4 项，被消掉的零件对应 97.4 s 装配时间。",
+  "source": {
+    "type": "handbook",
+    "title": "Boothroyd, Dewhurst & Knight, Product Design for Manufacture and Assembly, 3rd Ed.",
+    "locator": "13_Chapter03.xhtml §3.4（txt L6379-6386）",
+    "quote": "separate fasteners do not generally meet any of the preceding criteria",
+    "note": "三准则原句：moves relative to all other parts already assembled / material property / must be separate for assembly"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "assembly",
+  "severity": "major",
+  "evidence_spec": [
+    "装配单元清单（外购标准子装配计为件）",
+    "是否相对已装件有 gross motion",
+    "是否因材料/绝缘必须分离",
+    "是否因其它零件装配必须先分离",
+    "逐件装配顺序"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  }
+}

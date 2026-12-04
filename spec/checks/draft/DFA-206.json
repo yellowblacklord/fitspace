@@ -1,0 +1,52 @@
+{
+  "id": "DFA-206",
+  "title": "单轴金字塔装配：全部零件沿同一基准轴自上方层叠，不翻转半成品",
+  "category": "assembly",
+  "applies_to": "multi_direction_insertion",
+  "evidence_required": [
+    "各零件插入方向",
+    "装配基准轴",
+    "装配序列",
+    "半成品翻转次数",
+    "侧向/自下方插入件数"
+  ],
+  "predicate": "insertion_dirs ⊆ {+Z} ∧ flips=0",
+  "verdict": {
+    "fail_if": "存在自下方/侧向插入，或装配中需翻转半成品 ≥1 次",
+    "pass_if": "全部沿单轴自上方层叠并被正确定位",
+    "na_if": "专用多工位设备或机器人多方向工位"
+  },
+  "counterexample": "控制器组件：旋钮组件必须先翻转才能定位夹持，塑料盖装上后又第三次翻转插 3 个螺钉——三次翻转不增值，只增工时、夹具成本与机械臂自由度。",
+  "source": {
+    "type": "handbook",
+    "title": "Boothroyd et al., 3rd Ed.",
+    "locator": "13_Chapter03.xhtml §3.2.2（txt L6275）；15_Chapter05.xhtml（txt L9256, L9368）",
+    "quote": "Use pyramid assembly—provide for progressive assembly about one axis of reference.",
+    "note": "原文为祈使句，未给方向数上限"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "assembly",
+  "severity": "major",
+  "evidence_spec": [
+    "各零件插入方向",
+    "装配基准轴",
+    "装配序列",
+    "半成品翻转次数",
+    "侧向/自下方插入件数"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  }
+}

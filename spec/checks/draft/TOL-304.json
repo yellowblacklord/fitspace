@@ -1,0 +1,49 @@
+{
+  "id": "TOL-304",
+  "title": "用 RSS 报合格率时必须带修正系数 Cf 与 Zi，不能把 RSS 值当 ±3σ",
+  "category": "tolerance",
+  "applies_to": "statistical_yield_prediction",
+  "evidence_required": [
+    "Cf 取值及依据（典型 1.4~1.8）",
+    "Zi 取值（均匀分布 √3）",
+    "Z 与 TASM 的关系式",
+    "ppm 计算过程"
+  ],
+  "predicate": "RSS 预测的废品偏少，反算 yield/ppm 必须用带 Cf、Z、Zi 的广义式或改用 Monte Carlo",
+  "verdict": {
+    "fail_if": "直接把 RSS 值当 ±3σ 查表报 ppm，未给 Cf 与 Zi",
+    "pass_if": "给出 Cf 与 Zi，并说明 Z 与 TASM 关系；或经 Monte Carlo 复核",
+    "na_if": "只做 WC 校核"
+  },
+  "counterexample": "直接把 RSS 平方和值当作 ±3σ 查正态表报出 63 ppm，既没有 Cf 修正（原文 1.4~1.8）也没说明 Zi，客户拿这个数谈 AQL。",
+  "source": {
+    "type": "handbook",
+    "title": "Chase & Parkinson (1991)",
+    "locator": "chase_survey.txt p.2",
+    "quote": "Cf is a correction factor added to account for any nonideal conditions",
+    "note": "原文典型 Cf 1.4~1.8；并称 RSS generally predicts too few rejects"
+  },
+  "confidence": "high",
+  "automatable": "manual",
+  "process": "tolerance",
+  "applies_to_all": [
+    "statistical_yield_prediction"
+  ],
+  "severity": "minor",
+  "evidence_spec": [
+    "Cf 取值及依据（典型 1.4~1.8）",
+    "Zi 取值（均匀分布 √3）",
+    "Z 与 TASM 的关系式",
+    "ppm 计算过程"
+  ],
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "tolerance",
+  "aspect_name": "公差分析",
+  "scope": {
+    "process": "tolerance"
+  }
+}

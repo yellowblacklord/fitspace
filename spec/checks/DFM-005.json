@@ -1,0 +1,48 @@
+{
+  "id": "DFM-005",
+  "title": "应力集中部位应有足够圆角/过渡",
+  "category": "manufacturability",
+  "applies_to": "stress_concentration_region",
+  "evidence_required": [
+    "fillet_radius",
+    "section_change_ratio",
+    "load_case",
+    "material",
+    "cycles"
+  ],
+  "predicate": "截面突变处（轴肩、孔口、键槽端部）的过渡圆角应满足 r/t >= 0.1~0.2；不足时需做应力校核或疲劳评估",
+  "verdict": {
+    "fail_if": "存在截面突变、无圆角或 r/t < 0.05，且该处承受交变载荷",
+    "pass_if": "r/t >= 0.1，或已提供 FEA/疲劳校核结论",
+    "na_if": "该处为静载且应力水平远低于许用值，或有成熟经验数据"
+  },
+  "counterexample": "轴肩做成清角（r≈0）以“保证定位精度”。静载下没事，一旦有交变载荷（百万次振动循环），缺口处应力集中系数可达 2~3，疲劳裂纹从根部起裂。定位精度应靠端面贴合，而不是靠取消圆角。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册 · 疲劳强度与应力集中",
+    "url": "",
+    "note": "r/t 的取值强烈依赖材料与载荷谱，本条只作为筛查（screening），不作判据"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "notes": "纯几何只能查“有没有圆角、r/t 多少”；真正的判定必须调用 FEA（CalculiX）。定位是‘筛查 + 转交求解器’，不是‘下结论’。",
+  "severity": "major",
+  "evidence_spec": [
+    "fillet_radius",
+    "section_change_ratio",
+    "load_case",
+    "material",
+    "cycles"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "DFA-203",
+  "title": "零件对称性：端-端对称 + 绕插入轴旋转对称",
+  "category": "fit",
+  "applies_to": "non_symmetric_part",
+  "evidence_required": [
+    "插入轴方向",
+    "alpha 角（绕垂直插入轴旋转重复定向）",
+    "beta 角（绕插入轴旋转重复定向）",
+    "总对称角 alpha+beta",
+    "不对称是否来自微小特征"
+  ],
+  "predicate": "total=alpha+beta；pass 需 total ≥ 720，或 total<720 但有唯一确定定向的显著主特征",
+  "verdict": {
+    "fail_if": "total<720 且不对称仅来自微小/非几何特征",
+    "pass_if": "端-端对称且绕插入轴旋转对称，或单一显著特征唯一确定方向",
+    "na_if": "不需定向（自由落入/预定向供料）"
+  },
+  "counterexample": "方形棱柱插方孔：alpha 180°、beta 90°、总 270°，操作者每次需转 90° 对位；插圆孔则 beta=0°、总 180°。更差的是 0.5mm 小倒角造成的轻微不对称——肉眼难辨仍需定向。",
+  "source": {
+    "type": "handbook",
+    "title": "Boothroyd et al., 3rd Ed.",
+    "locator": "13_Chapter03.xhtml §3.2.1/§3.6（txt L6199, L6454-6457, L9202）",
+    "quote": "avoid slight asymmetry or asymmetry resulting from small or nongeometrical features",
+    "note": "alpha/beta 定义与 270°/180° 示例均在原文；分组的秒数阈值在图中"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "fit",
+  "severity": "major",
+  "evidence_spec": [
+    "插入轴方向",
+    "alpha 角（绕垂直插入轴旋转重复定向）",
+    "beta 角（绕插入轴旋转重复定向）",
+    "总对称角 alpha+beta",
+    "不对称是否来自微小特征"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  }
+}

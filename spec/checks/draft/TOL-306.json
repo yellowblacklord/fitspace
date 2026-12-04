@@ -1,0 +1,55 @@
+{
+  "id": "TOL-306",
+  "title": "形位公差必须进入累积模型；MMC 法本质是 WC，不能报统计合格率",
+  "category": "tolerance",
+  "applies_to": "gd_and_t",
+  "applies_to_all": [
+    "gd_and_t",
+    "flatness_contact",
+    "position_tolerance"
+  ],
+  "evidence_required": [
+    "形位公差项清单及数值",
+    "关节/接触类型（传播方向由它决定）",
+    "折算进矢量环的说明（零长度矢量位置）",
+    "若用 MMC：声明为 WC 校核"
+  ],
+  "predicate": "形位偏差与尺寸公差一样传播：须以「零长度矢量 + 给定变异」建模在配合件接触点，方向由关节/接触类型决定；MMC 边界法是 WC 口径，不含统计累积",
+  "verdict": {
+    "fail_if": "只叠加尺寸公差、形位公差被当加工保证略过；或拿 MMC 结果宣称统计合格率",
+    "pass_if": "形位项已按接触点零长度矢量建模（或按 MMC 保守并入 WC 并声明口径）",
+    "na_if": "图纸无任何形位公差标注且为平面贴合"
+  },
+  "counterexample": "6 个配合面标了位置度 0.2 与平面度 0.05，评审只叠加 0.1×3 的尺寸公差，形位项被当成加工保证略过；原文算例显示忽略形位公差会让装配变异估计偏差约 10%。",
+  "source": {
+    "type": "handbook",
+    "title": "Chase, Gao, Magleby & Sorensen, Including Geometric Feature Variations in Tolerance Analysis of Mechanical Assemblies, IIE Transactions 28(10):795-807, 1996",
+    "locator": "chase_1996_gdt.txt §5 (p.799)",
+    "quote": "modeling the geometric feature variations with zero-length vectors having specified variations or tolerances, placed at the contact point between mating surfaces",
+    "note": "同文：形位变异「accumulate statistically and propagate kinematically」；作者算例中忽略形位公差使估计偏差约 10%；列出的未解决问题包括形位变异与尺寸公差的交互、Rule #1 的推广。1991 综述另指出 MMC 本质是 WC。"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "tolerance",
+  "severity": "minor",
+  "evidence_spec": [
+    "形位公差项清单及数值",
+    "关节/接触类型",
+    "零长度矢量的位置与方向",
+    "MMC 口径声明"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.1.0",
+  "supersedes": "1.0.0-beta",
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "tolerance",
+  "aspect_name": "公差分析",
+  "scope": {
+    "process": "tolerance"
+  }
+}

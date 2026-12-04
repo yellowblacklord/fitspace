@@ -1,0 +1,24 @@
+# NOTICE · 第三方内容与引用
+
+## 规则条文的引用
+
+`spec/checks/` 与 `reports/` 中的部分文字，为说明规则依据，**简要引用**了以下著作的段落
+（每处均标注来源与位置，用于评论、研究与教学，不构成对原文的替代）：
+
+- Boothroyd, Dewhurst & Knight, *Product Design for Manufacture and Assembly*, 3rd Ed.
+- Chase & Parkinson (1991); Chase, Gao, Magleby & Sorensen (1996); Gao, Chase & Magleby (1998)
+- 钟元《面向制造和装配的产品设计指南》第 2 版
+- Meyer & Lehnerd, *The Power of Product Platforms*
+
+原文版权归各作者与出版方所有。**本仓库不包含上述书籍/论文的全文或抽取文本。**
+
+## NIST 数据
+
+`samples/real/` 下的 STEP 文件来自 NIST AM Bench 2022，
+为美国政府作品（U.S. Government work，17 U.S.C. §105），属公共领域：
+
+https://data.nist.gov/od/ds/ark:/88434/mds2-2607/
+
+## 图形库
+
+几何运算使用 OpenCASCADE（OCCT）的 Python 绑定（`cadquery-ocp`），其许可为 LGPL-2.1。

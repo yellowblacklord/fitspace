@@ -1,0 +1,122 @@
+{
+  "version": "1.0",
+  "aspects": [
+    {
+      "id": "general",
+      "name": "通用结构",
+      "description": "跨工艺的结构性规则（壁厚、配合、越界、应力集中）",
+      "rules": [
+        "DFM-001",
+        "DFM-003",
+        "DFM-004",
+        "DFM-005"
+      ],
+      "required_detectors": [
+        "wall.thickness",
+        "faces.classify",
+        "boundary.distance"
+      ]
+    },
+    {
+      "id": "cnc",
+      "name": "机加工工艺性",
+      "description": "钻孔/铣削/车削的工艺约束",
+      "rules": [
+        "DFM-002",
+        "DFM-101",
+        "DFM-102",
+        "DFM-103",
+        "DFM-104",
+        "DFM-105",
+        "DFM-106",
+        "DFM-107",
+        "DFM-108",
+        "DFM-109",
+        "DFM-110"
+      ],
+      "required_detectors": [
+        "hole.detect",
+        "hole.opening",
+        "boundary.distance",
+        "fillet.radius_set"
+      ]
+    },
+    {
+      "id": "injection",
+      "name": "注塑件设计",
+      "description": "壁厚均匀、拔模、筋、螺柱、圆角",
+      "rules": [
+        "PLA-401",
+        "PLA-402",
+        "PLA-403",
+        "PLA-404",
+        "PLA-405",
+        "PLA-406"
+      ],
+      "required_detectors": [
+        "draft.angle",
+        "wall.thickness",
+        "faces.classify"
+      ]
+    },
+    {
+      "id": "sheetmetal",
+      "name": "钣金件设计",
+      "description": "折弯半径、孔到折弯、孔间距",
+      "rules": [
+        "SHM-501",
+        "SHM-502",
+        "SHM-503",
+        "SHM-504"
+      ],
+      "required_detectors": [
+        "bend.detect",
+        "hole.to_bend",
+        "hole.spacing"
+      ]
+    },
+    {
+      "id": "assembly",
+      "name": "装配设计",
+      "description": "可抓取、倒角、紧固空间、零件数",
+      "rules": [
+        "DFA-201",
+        "DFA-202",
+        "DFA-203",
+        "DFA-204",
+        "DFA-205",
+        "DFA-206",
+        "DFA-207",
+        "DFA-208",
+        "DFA-209",
+        "DFA-210"
+      ],
+      "required_detectors": [
+        "dims.bbox",
+        "chamfer.lead_in",
+        "clearance.tool_access"
+      ]
+    },
+    {
+      "id": "tolerance",
+      "name": "公差分析",
+      "description": "尺寸链、形位公差、非线性、柔性件",
+      "rules": [
+        "TOL-301",
+        "TOL-302",
+        "TOL-303",
+        "TOL-304",
+        "TOL-305",
+        "TOL-306",
+        "TOL-307",
+        "TOL-308",
+        "TOL-309",
+        "TOL-310",
+        "TOL-311"
+      ],
+      "required_detectors": [
+        "tolerance.chain_model"
+      ]
+    }
+  ]
+}

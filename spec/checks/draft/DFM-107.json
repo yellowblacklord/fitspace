@@ -1,0 +1,54 @@
+{
+  "id": "DFM-107",
+  "title": "细长轴长径比超限且无中心孔/中心架位",
+  "category": "manufacturability",
+  "applies_to": "slender_shaft",
+  "evidence_required": [
+    "回转体总长 L",
+    "最大外圆直径 D",
+    "两端是否有中心孔",
+    "是否注明跟刀架/中心架"
+  ],
+  "predicate": "(L/D) ≥ 12（阈值区间 10–15）∧ (¬center_hole ∨ ¬sequence_note)",
+  "verdict": {
+    "fail_if": "L/D ≥ 12 且两端无中心孔、无中心架位、技术要求也无跟刀架或分段加工说明",
+    "pass_if": "L/D ≤ 8；或 L/D ≤ 20 且两端有中心孔（或注明跟刀架/分段车＋磨）",
+    "na_if": "8 < L/D < 12（灰区）；空心薄壁管另判；缺少技术要求文本"
+  },
+  "counterexample": "φ10×300 的 45 钢光轴，无中心孔、无中心架位，要求 φ10h7；车削时中间让刀鼓出 0.25mm，磨削余量不均，最终圆度 0.03mm 超差报废。",
+  "source": {
+    "type": "handbook",
+    "title": "《机械加工工艺师手册》细长轴车削与中心架使用",
+    "url": null,
+    "note": "L/D 10–15 分界为车间经验区间，手册原文与页码未核对"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "CNC 车削",
+  "severity": "major",
+  "evidence_spec": [
+    "回转体总长 L",
+    "最大外圆直径 D",
+    "两端是否有中心孔",
+    "是否注明跟刀架/中心架"
+  ],
+  "detector": {
+    "name": "shaft.slender",
+    "params": {}
+  },
+  "samples": {
+    "violating": "samples/DFM-107/bad.step",
+    "passing": "samples/DFM-107/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {
+    "process": "cnc"
+  },
+  "evaluator": {
+    "id": "slender_shaft"
+  }
+}

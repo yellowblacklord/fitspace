@@ -1,0 +1,53 @@
+{
+  "id": "cn-gb50016-2018.v0",
+  "title": "民用建筑疏散与净空（v0 参数集）",
+  "jurisdiction": "CN",
+  "status": "draft-params",
+  "notes": "参数值取自常见工程做法与标准条文；条款编号与适用条件尚未逐条由建筑专业人员复核。正式发布前必须复核，否则不得作为合规依据。",
+  "rules": [
+    {
+      "id": "R1",
+      "name": "疏散门净宽",
+      "target": "door",
+      "field": "clear_width_mm",
+      "op": ">=",
+      "value": 900,
+      "unit": "mm",
+      "source": "GB 50016-2018 第 5.5.18 条（疏散门净宽不应小于 0.90m）",
+      "confidence": "medium"
+    },
+    {
+      "id": "R3",
+      "name": "疏散距离",
+      "target": "room",
+      "field": "egress_m",
+      "op": "<=",
+      "value": 40.0,
+      "unit": "m",
+      "source": "GB 50016-2018 第 5.5.17 条（公共建筑，视建筑类型与喷淋情况取值 30~40m）",
+      "confidence": "medium"
+    },
+    {
+      "id": "R4",
+      "name": "单出口房间面积上限",
+      "target": "room",
+      "field": "area_m2",
+      "op": "<=",
+      "value": 50.0,
+      "unit": "m2",
+      "source": "GB 50016-2018 第 5.5.15 条（面积不大于 50m² 且人数不超过 15 人可设 1 个疏散门）",
+      "confidence": "low"
+    },
+    {
+      "id": "R5",
+      "name": "室内净高",
+      "target": "storey",
+      "field": "clear_height_mm",
+      "op": ">=",
+      "value": 2400,
+      "unit": "mm",
+      "source": "GB 50096 住宅设计规范（室内净高），不同房间类型取值不同",
+      "confidence": "low"
+    }
+  ]
+}

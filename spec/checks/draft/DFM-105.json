@@ -1,0 +1,54 @@
+{
+  "id": "DFM-105",
+  "title": "三轴方向不可达的倒扣面（需五轴或专用刀具）",
+  "category": "manufacturability",
+  "applies_to": "undercut_surface",
+  "evidence_required": [
+    "各面法向",
+    "从主加工方向（默认 +Z）的射线可见性",
+    "倒扣深度与开口宽度",
+    "图纸是否声明五轴/车铣复合"
+  ],
+  "predicate": "∃ face f: ¬visible_from(f, +Z) ∧ 无开口或分型面 ∧ undercut_depth(f) > 2mm（区间 1–3mm）",
+  "verdict": {
+    "fail_if": "存在从主加工方向不可见、且无开口或可分模的倒扣面，深度 > 2mm",
+    "pass_if": "所有加工面在 +Z 单方向可见；或倒扣深度 ≤ 2mm，可用 T 型刀一次让位",
+    "na_if": "图纸/合同声明五轴或车铣复合；毛坯为铸件可预铸；无法识别主加工方向"
+  },
+  "counterexample": "侧壁内凹 5mm 的型腔，三轴立铣刀从上方完全进不去，只能上 T 型刀侧铣或换五轴，表面留刀痕，单件工时从 40min 涨到 3h。",
+  "source": {
+    "type": "inferred",
+    "title": "三轴加工可达性与倒扣工艺性通用要求",
+    "url": null,
+    "note": "可达性判据为几何可见性推导，未核对具体条目；倒扣深度限值未核对"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "CNC 铣削",
+  "severity": "major",
+  "evidence_spec": [
+    "各面法向",
+    "从主加工方向（默认 +Z）的射线可见性",
+    "倒扣深度与开口宽度",
+    "图纸是否声明五轴/车铣复合"
+  ],
+  "detector": {
+    "name": "visibility.undercut",
+    "params": {}
+  },
+  "samples": {
+    "violating": "samples/DFM-105/bad.step",
+    "passing": "samples/DFM-105/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {
+    "process": "cnc"
+  },
+  "evaluator": {
+    "id": "undercut_faces"
+  }
+}

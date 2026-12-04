@@ -1,0 +1,54 @@
+{
+  "id": "PLA-405",
+  "title": "壁与壁连接处圆角：内 0.5T、外 1.5T，内圆角不得小于 0.3T",
+  "category": "manufacturability",
+  "applies_to": "inner_fillet",
+  "evidence_required": [
+    "连接处主壁厚度 T",
+    "内圆角 Ri 与外圆角 Ro",
+    "是否分型面处",
+    "熔料流动方向与困气位置"
+  ],
+  "predicate": "Ri ≥ 0.3T（推荐 0.5T），Ro = 1.5T 保持等壁厚；圆角过大导致局部厚料则缩水；分型面处保留直角",
+  "verdict": {
+    "fail_if": "连接处尖角（Ri≈0）或 Ri<0.3T；或外圆角过大导致局部壁厚过厚",
+    "pass_if": "Ri≈0.5T 且 Ro≈1.5T，连接处壁厚均匀，无尖角无厚料",
+    "na_if": "该连接处位于分型面上，或为工艺让位"
+  },
+  "counterexample": "主壁与侧壁转角保留尖角，跌落或螺钉预紧时正是该转角先开裂（书中直接标注「应力集中处，零件易断裂」）。",
+  "source": {
+    "type": "handbook",
+    "title": "面向制造和装配的产品设计指南（钟元）第2版",
+    "locator": "p.136",
+    "quote": "一般来说，零件截面连接处内部圆角R为0.5T，外部圆角为1.5T，既保证了零件的均匀壁厚",
+    "note": "0.3T/0.8T 判据来自同页对图3-25 的正文描述"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "manufacturability",
+  "applies_to_all": [
+    "inner_fillet",
+    "outer_fillet"
+  ],
+  "severity": "major",
+  "evidence_spec": [
+    "连接处主壁厚度 T",
+    "内圆角 Ri 与外圆角 Ro",
+    "是否分型面处",
+    "熔料流动方向与困气位置"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "injection",
+  "aspect_name": "注塑件设计",
+  "scope": {
+    "process": "injection"
+  }
+}

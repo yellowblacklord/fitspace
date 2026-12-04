@@ -1,0 +1,157 @@
+{
+  "ir_version": "0.1",
+  "kind": "building",
+  "meta": {
+    "source_format": "ifc",
+    "source_uri": "Duplex_A_20110907.ifc",
+    "units": "mm",
+    "license": "CC-BY-4.0",
+    "generator": "fitspace@0.0.1",
+    "created_at": "2026-12-03T21:40:00+08:00"
+  },
+  "coordinate_system": {
+    "up": "Z",
+    "handedness": "right",
+    "to_meter": 0.001
+  },
+  "nodes": [
+    {
+      "id": "site:S-1",
+      "kind": "site",
+      "name": "Duplex site",
+      "parent": null,
+      "transform": { "t": [0, 0, 0] },
+      "geometry": { "type": "none" },
+      "provenance": { "source": "ifc", "ref": "0YvctVUKr0kugbFTf53O9L" }
+    },
+    {
+      "id": "building:B-1",
+      "kind": "building",
+      "name": "Duplex",
+      "parent": "site:S-1",
+      "transform": { "t": [0, 0, 0] },
+      "geometry": { "type": "none" },
+      "provenance": { "source": "ifc", "ref": "1xS3BCk291UvhgP2a6eflL" }
+    },
+    {
+      "id": "storey:1F",
+      "kind": "storey",
+      "name": "Ground floor",
+      "parent": "building:B-1",
+      "transform": { "t": [0, 0, 0] },
+      "geometry": { "type": "none" },
+      "attributes": { "elevation_mm": 0, "clear_height_mm": 3000 },
+      "provenance": { "source": "ifc", "ref": "2hDvW0qKb7xQm1rT" }
+    },
+    {
+      "id": "space:R-A",
+      "kind": "space",
+      "name": "Living room",
+      "parent": "storey:1F",
+      "transform": { "t": [0, 0, 0] },
+      "geometry": {
+        "type": "prism",
+        "profile": [[0, 0], [6000, 0], [6000, 4000], [0, 4000]],
+        "z0": 0,
+        "z1": 3000
+      },
+      "attributes": { "function": "living", "area_m2": 24.0, "floor_finish": "wood" },
+      "tags": ["habitable", "egress"],
+      "provenance": { "source": "ifc", "ref": "3aBcD1" }
+    },
+    {
+      "id": "space:R-B",
+      "kind": "space",
+      "name": "Bedroom",
+      "parent": "storey:1F",
+      "transform": { "t": [0, 0, 0] },
+      "geometry": {
+        "type": "prism",
+        "profile": [[6000, 0], [10000, 0], [10000, 4000], [6000, 4000]],
+        "z0": 0,
+        "z1": 3000
+      },
+      "attributes": { "function": "bedroom", "area_m2": 16.0, "floor_finish": "carpet" },
+      "tags": ["habitable"],
+      "provenance": { "source": "ifc", "ref": "3aBcD2" }
+    },
+    {
+      "id": "wall:W-01",
+      "kind": "wall",
+      "name": "Partition 240",
+      "parent": "storey:1F",
+      "transform": { "t": [0, 0, 0] },
+      "geometry": {
+        "type": "prism",
+        "profile": [[5900, 0], [6100, 0], [6100, 4000], [5900, 4000]],
+        "z0": 0,
+        "z1": 3000
+      },
+      "attributes": {
+        "thickness_mm": 200,
+        "height_mm": 3000,
+        "material": "concrete",
+        "load_bearing": false,
+        "centerline": [[6000, 0], [6000, 4000]]
+      },
+      "tags": ["partition"],
+      "provenance": { "source": "ifc", "ref": "4wA11" }
+    },
+    {
+      "id": "wall:W-02",
+      "kind": "wall",
+      "name": "Exterior south",
+      "parent": "storey:1F",
+      "transform": { "t": [0, 0, 0] },
+      "geometry": {
+        "type": "prism",
+        "profile": [[0, -200], [10000, -200], [10000, 0], [0, 0]],
+        "z0": 0,
+        "z1": 3000
+      },
+      "attributes": {
+        "thickness_mm": 200,
+        "height_mm": 3000,
+        "material": "concrete",
+        "load_bearing": true,
+        "centerline": [[0, -100], [10000, -100]]
+      },
+      "tags": ["exterior"],
+      "provenance": { "source": "ifc", "ref": "4wA12" }
+    },
+    {
+      "id": "door:D-01",
+      "kind": "door",
+      "name": "Interior door 900",
+      "parent": "wall:W-01",
+      "transform": { "t": [6000, 1500, 1050] },
+      "geometry": { "type": "box", "size": [200, 900, 2100], "origin": "center" },
+      "attributes": { "clear_width_mm": 900, "clear_height_mm": 2100, "sill_mm": 0, "swing": "single" },
+      "tags": ["egress"],
+      "provenance": { "source": "ifc", "ref": "5dD01" }
+    },
+    {
+      "id": "window:WIN-01",
+      "kind": "window",
+      "name": "South window 1200",
+      "parent": "wall:W-02",
+      "transform": { "t": [3000, -100, 1650] },
+      "geometry": { "type": "box", "size": [1200, 200, 1500], "origin": "center" },
+      "attributes": { "clear_width_mm": 1200, "clear_height_mm": 1500, "sill_mm": 900 },
+      "provenance": { "source": "ifc", "ref": "5dW01" }
+    }
+  ],
+  "relations": [
+    { "type": "hosts", "src": "wall:W-01", "dst": "door:D-01" },
+    { "type": "hosts", "src": "wall:W-02", "dst": "window:WIN-01" },
+    {
+      "type": "connects",
+      "src": "space:R-A",
+      "dst": "space:R-B",
+      "params": { "via": "door:D-01", "clear_width_mm": 900 }
+    },
+    { "type": "bounds", "src": "space:R-A", "dst": "wall:W-01" },
+    { "type": "bounds", "src": "space:R-B", "dst": "wall:W-01" },
+    { "type": "adjacent", "src": "space:R-A", "dst": "space:R-B" }
+  ]
+}

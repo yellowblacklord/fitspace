@@ -1,0 +1,51 @@
+{
+  "id": "DFM-109",
+  "title": "交叉孔交线位于封闭内腔、毛刺不可去除",
+  "category": "manufacturability",
+  "applies_to": "cross_hole_intersection",
+  "evidence_required": [
+    "两孔是否相交",
+    "交线位置",
+    "交线到最近外表面的可通道距离",
+    "是否处于封闭内腔",
+    "是否标注去毛刺工艺"
+  ],
+  "predicate": "intersect(holeA, holeB) ∧ inside_closed_cavity(交线) ∧ min_channel < 2mm（区间 1–3mm）∧ ¬deburr_note",
+  "verdict": {
+    "fail_if": "两孔相交且交线在不可达内腔、最小通道 < 2mm，无去毛刺标注",
+    "pass_if": "交线可从正面/反面直接去毛刺；或通道 ≥ 3mm 可过毛刷/磨粒流；或注明热能/电解去毛刺",
+    "na_if": "通道 1–3mm 灰区；交线位于非密封、非运动面且毛刺不影响功能；缺内腔信息"
+  },
+  "counterexample": "液压阀块内部两条 φ6 油道相交，交线藏在 30mm 深的封闭腔内，钻后翻边毛刺无法去除；装机后毛刺脱落卡住阀芯，台架试验 10 分钟即卡死。",
+  "source": {
+    "type": "inferred",
+    "title": "由去毛刺工具可达性反推的交叉孔判据",
+    "url": null,
+    "note": "最小通道 1–3mm 为经验估计，未核对"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "去毛刺",
+  "severity": "major",
+  "evidence_spec": [
+    "两孔是否相交",
+    "交线位置",
+    "交线到最近外表面的可通道距离",
+    "是否处于封闭内腔",
+    "是否标注去毛刺工艺"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {
+    "process": "cnc"
+  }
+}

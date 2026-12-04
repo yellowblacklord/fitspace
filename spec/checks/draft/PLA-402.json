@@ -1,0 +1,54 @@
+{
+  "id": "PLA-402",
+  "title": "壁厚必须落在该材料合适壁厚区间内（不能太薄也不能太厚）",
+  "category": "manufacturability",
+  "applies_to": "min_wall",
+  "evidence_required": [
+    "塑胶材料牌号",
+    "各区域最小壁厚测量点",
+    "最厚实体区",
+    "是否外观件/承力件"
+  ],
+  "predicate": "Tmin ≥ 材料下限 且 Tmax ≤ 材料上限（表3-7）；接近上下限时必须向材料供应商确认；>5mm 量级厚实心区按过厚处理",
+  "verdict": {
+    "fail_if": "存在低于材料下限的薄壁区（充填不足/顶出变形）或高于上限的厚实心区（缩水、气泡、翘曲）",
+    "pass_if": "全部截面厚度落在该材料合适区间，且厚区已掏空或改筋",
+    "na_if": "未指定材料，或该特征为非成型面"
+  },
+  "counterexample": "1.5mm 的 ABS 面板为提刚度把安装区做成 6mm 实心厚块（超过 ABS 上限 4.5mm），成型后厚块中心气泡、外表面严重缩水，周期翻倍。",
+  "source": {
+    "type": "handbook",
+    "title": "面向制造和装配的产品设计指南（钟元）第2版",
+    "locator": "p.132",
+    "quote": "塑胶件的壁厚必须在一个合适的范围内，不能太薄，也不能太厚",
+    "note": "上下限来自表3-7；该表 OCR 为竖排拆行，逐材料对应关系无法证明，属表格 OCR 待核对"
+  },
+  "confidence": "low",
+  "automatable": "partial",
+  "process": "manufacturability",
+  "applies_to_all": [
+    "min_wall",
+    "nominal_wall"
+  ],
+  "severity": "major",
+  "evidence_spec": [
+    "塑胶材料牌号",
+    "各区域最小壁厚测量点",
+    "最厚实体区",
+    "是否外观件/承力件"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "injection",
+  "aspect_name": "注塑件设计",
+  "scope": {
+    "process": "injection"
+  }
+}

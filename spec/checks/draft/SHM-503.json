@@ -1,0 +1,59 @@
+{
+  "id": "SHM-503",
+  "title": "孔间距/孔边距 ≥1T（不平行）或 1.5T（平行），冲孔直径 ≥1.5T",
+  "category": "manufacturability",
+  "applies_to": "hole_spacing",
+  "evidence_required": [
+    "板厚 T 与材料硬度",
+    "相邻孔方向与最小净距",
+    "最小冲孔直径",
+    "展开图凸模剩余料宽"
+  ],
+  "predicate": "不平行 B≥1T；平行 C≥1.5T；冲孔 D≥1.5T（软料可小于 T）",
+  "verdict": {
+    "fail_if": "平行时 <1.5T；斜交时 <1T；硬料冲孔 <1.5T；展开后凸模成薄片",
+    "pass_if": "孔间距/孔边距与孔径均满足对应下限",
+    "na_if": "无冲裁孔，或该孔为后加工（钻孔/激光）"
+  },
+  "counterexample": "0.8mm 不锈钢板冲 φ3 孔，孔边到外缘只剩 0.5mm（<1T），冲裁时外缘被撕掉、出现缺料与毛刺；平行排布两孔中心距不足 1.5T 时凸模成薄片，试模几次即折断。",
+  "source": {
+    "type": "handbook",
+    "title": "面向制造和装配的产品设计指南（钟元）第2版",
+    "locator": "p.202",
+    "quote": "当钣金冲裁孔与孔或与边缘不平行时，孔间距或孔边距至少为钣金件厚度，即B≥1T",
+    "note": "1.5T（平行）与 D≥1.5T 见同页第 4、5 条正文"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "manufacturability",
+  "applies_to_all": [
+    "hole_spacing",
+    "punch_hole_diameter"
+  ],
+  "severity": "major",
+  "evidence_spec": [
+    "板厚 T 与材料硬度",
+    "相邻孔方向与最小净距",
+    "最小冲孔直径",
+    "展开图凸模剩余料宽"
+  ],
+  "detector": {
+    "name": "hole.spacing",
+    "params": {}
+  },
+  "samples": {
+    "violating": "samples/SHM-503/bad.step",
+    "passing": "samples/SHM-503/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "evaluator": {
+    "id": "hole_spacing"
+  },
+  "aspect": "sheetmetal",
+  "aspect_name": "钣金件设计",
+  "scope": {
+    "process": "sheetmetal"
+  }
+}

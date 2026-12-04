@@ -1,0 +1,54 @@
+{
+  "id": "TOL-310",
+  "title": "非线性装配函数：公差极值处求解，结果可能不对称",
+  "category": "tolerance",
+  "applies_to": "nonlinear_assembly_function",
+  "applies_to_all": [
+    "nonlinear_assembly_function",
+    "angular_loop",
+    "clutch_angle"
+  ],
+  "evidence_required": [
+    "装配函数是否非线性（灵敏度随尺寸变化）的判据",
+    "上/下限是否在公差极值点分别求解",
+    "结果是否按对称 ± 报告",
+    "是否用一阶线性叠加近似"
+  ],
+  "predicate": "非线性装配函数上，对称的零件公差不一定得到对称的装配公差：WC 必须分别在上、下限的极值组合处求解（或迭代调整名义值），不得用一阶线性 ±Σ 代替",
+  "verdict": {
+    "fail_if": "对非线性装配函数直接用线性叠加，并把结果按对称 ± 报告；或只算了一个极值就对称翻倍",
+    "pass_if": "上、下限分别求解（或迭代法），且报告为可能不对称的双边公差",
+    "na_if": "装配函数为线性（灵敏度为常数），或分析只做统计口径不涉及 WC 极值"
+  },
+  "counterexample": "超越离合器接触角：零件公差对称（±0.013 等），一阶线性叠加得到 .154/.080，而期望是 .157/.087——量程接近但整体下移，下限已越界；原因是转角对尺寸的灵敏度非线性。",
+  "source": {
+    "type": "handbook",
+    "title": "Greenwood & Chase, Worst Case Tolerance Analysis with Nonlinear Problems, Journal of Engineering for Industry 110(3):232-235, 1988",
+    "locator": "worst_case_1988.txt p.2 (p.233)",
+    "quote": "symmetric component tolerances do not necessarily result in a symmetric assembly tolerance",
+    "note": "原文给出三种处理：一阶 Taylor（不够）、二阶 Hessian（更好但计算量大）、迭代法（predictor/corrector，通常 1 次迭代即接近二阶）；并强调名义值一般不等于公差带中点。"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "tolerance",
+  "severity": "minor",
+  "evidence_spec": [
+    "非线性判据",
+    "上下限极值求解记录",
+    "双边公差报告形式"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "tolerance",
+  "aspect_name": "公差分析",
+  "scope": {
+    "process": "tolerance"
+  }
+}

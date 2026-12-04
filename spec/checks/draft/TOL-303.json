@@ -1,0 +1,49 @@
+{
+  "id": "TOL-303",
+  "title": "累积模型（WC/RSS/六西格玛/Monte Carlo）必须显式声明并与假设匹配",
+  "category": "tolerance",
+  "applies_to": "analysis_model_selection",
+  "evidence_required": [
+    "模型名称及理由",
+    "各尺寸分布假设",
+    "是否线性化的说明",
+    "Monte Carlo 样本量"
+  ],
+  "predicate": "报告须写明模型与前提：WC 假定同时取极限；RSS 假定正态；非线性或非正态时原文点名 Monte Carlo",
+  "verdict": {
+    "fail_if": "未声明模型；或对非线性装配函数套线性 RSS；或把 WC 结果表述为统计合格率",
+    "pass_if": "模型、分布、线性化三项写明且一致",
+    "na_if": "只做单件尺寸符合性"
+  },
+  "counterexample": "同一份报告里 WC 的 ±0.12 写成「最坏情况合格率 100%」，RSS 的 ±0.05 又写成 Cpk=1.33，两个口径混用且没写分布假设。",
+  "source": {
+    "type": "handbook",
+    "title": "Gao, Chase & Magleby, Generalized 3-D tolerance analysis (1998)",
+    "locator": "chase_3d.txt p.7",
+    "quote": "by either worst case or statistical models for tolerance accumulation",
+    "note": "survey p.8 Table 2 比较 WC/RSS/Hasofer-Lind/Monte Carlo"
+  },
+  "confidence": "high",
+  "automatable": "manual",
+  "process": "tolerance",
+  "applies_to_all": [
+    "analysis_model_selection"
+  ],
+  "severity": "minor",
+  "evidence_spec": [
+    "模型名称及理由",
+    "各尺寸分布假设",
+    "是否线性化的说明",
+    "Monte Carlo 样本量"
+  ],
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "tolerance",
+  "aspect_name": "公差分析",
+  "scope": {
+    "process": "tolerance"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "DFM-103",
+  "title": "孔壁至外表面边距不足（钻孔破边/孔口塌陷）",
+  "category": "manufacturability",
+  "applies_to": "hole_edge_distance",
+  "evidence_required": [
+    "内圆柱面（孔壁）",
+    "与该孔不相邻的零件外表面",
+    "最小距离 e",
+    "孔径 D",
+    "板厚"
+  ],
+  "predicate": "e < 1.0×D（系数区间 0.8–1.5D）∨ e < 1.5mm",
+  "verdict": {
+    "fail_if": "孔壁到最近外表面距离 < 1.0D，或绝对距离 < 1.5mm",
+    "pass_if": "e ≥ 1.5D 且 e ≥ 2mm",
+    "na_if": "1.0D ≤ e < 1.5D（灰区）；工艺孔且允许破边；斜孔按 DFM-102 另判"
+  },
+  "counterexample": "6mm 厚板上 M6 螺栓孔中心距板边仅 6.5mm（边距 3.5mm≈0.6D），钻尖从侧面穿出，孔口塌陷、有效螺纹只剩 4 牙，扭矩试验直接滑牙。",
+  "source": {
+    "type": "handbook",
+    "title": "《机械加工工艺师手册》钻孔工艺性；Bralla《Design for Manufacturability Handbook》",
+    "url": null,
+    "note": "边距系数 1.0–1.5D 为通用经验值，出处页码未核对；不替代整体最小壁厚规则"
+  },
+  "confidence": "medium",
+  "automatable": "full",
+  "process": "CNC 钻孔",
+  "severity": "major",
+  "evidence_spec": [
+    "内圆柱面（孔壁）",
+    "与该孔不相邻的零件外表面",
+    "最小距离 e",
+    "孔径 D",
+    "板厚"
+  ],
+  "detector": {
+    "name": "boundary.distance",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "hole_edge"
+  },
+  "samples": {
+    "violating": "samples/DFM-103/bad.step",
+    "passing": "samples/DFM-103/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {
+    "process": "cnc"
+  }
+}

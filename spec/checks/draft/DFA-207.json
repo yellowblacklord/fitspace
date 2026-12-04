@@ -1,0 +1,52 @@
+{
+  "id": "DFA-207",
+  "title": "先定位后松手：零件释放前必须已被约束",
+  "category": "fit",
+  "applies_to": "unsecured_part_before_next_operation",
+  "evidence_required": [
+    "释放后剩余自由度",
+    "自定位特征（锥面/导向柱/止口/卡槽）",
+    "重力方向与支撑面",
+    "紧固工序位置",
+    "是否需 holding down"
+  ],
+  "predicate": "DOF_after_release=0（或重力+止口）→ pass；仍需握持/重新对位 → fail",
+  "verdict": {
+    "fail_if": "放下即释放且未受约束，只能靠插入轨迹重复性定位",
+    "pass_if": "插入即自定位，或插入后立即紧固",
+    "na_if": "由送料/夹爪持续保持到紧固完成"
+  },
+  "counterexample": "轴组件中垫圈套上轴后必须用手按住，再用夹具装卡簧——垫圈无自定位特征，属原文定义的 holding down，会给后续插入带来时间惩罚。",
+  "source": {
+    "type": "handbook",
+    "title": "Boothroyd et al., 3rd Ed.",
+    "locator": "13_Chapter03.xhtml §3.2.2（txt L6304, L6276）",
+    "quote": "Design so that a part is located before it is released.",
+    "note": "holding down 的罚时公式在图中，文本缺失，故只取定性判据"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "fit",
+  "severity": "major",
+  "evidence_spec": [
+    "释放后剩余自由度",
+    "自定位特征（锥面/导向柱/止口/卡槽）",
+    "重力方向与支撑面",
+    "紧固工序位置",
+    "是否需 holding down"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  }
+}

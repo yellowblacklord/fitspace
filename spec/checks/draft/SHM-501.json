@@ -1,0 +1,54 @@
+{
+  "id": "SHM-501",
+  "title": "折弯内半径必须大于该材料的最小折弯半径",
+  "category": "manufacturability",
+  "applies_to": "bend_radius",
+  "evidence_required": [
+    "板材牌号与硬度状态",
+    "板厚 T",
+    "各折弯内半径 R",
+    "折弯方向与纤维方向关系"
+  ],
+  "predicate": "R ≥ Rmin(材料, 软/硬)（表4-2）；R 不宜过大（回弹大）；折弯尽量垂直纤维方向；禁止 R=0 直角折弯",
+  "verdict": {
+    "fail_if": "R < Rmin，或 R=0/直角折弯，或折弯平行于纤维方向且无工艺措施",
+    "pass_if": "R ≥ Rmin 且取值合理，折弯尽量垂直纤维方向",
+    "na_if": "该处非折弯特征，或已改为压线+大 R 方案"
+  },
+  "counterexample": "1.5mm 冷轧钢板折弯内角做成 R0，折弯外侧出现微裂纹甚至折断；量产一段时间模具直角被磨圆，折弯角度与高度又逐渐失控。",
+  "source": {
+    "type": "handbook",
+    "title": "面向制造和装配的产品设计指南（钟元）第2版",
+    "locator": "p.204-205",
+    "quote": "为保证折弯强度，钣金折弯半径应大于材料最小折弯半径",
+    "note": "Rmin 逐材料数值在表4-2，OCR 严重拆行且部分值可疑，属表格 OCR 待核对"
+  },
+  "confidence": "low",
+  "automatable": "partial",
+  "process": "manufacturability",
+  "applies_to_all": [
+    "bend_radius",
+    "bend_inner_radius"
+  ],
+  "severity": "major",
+  "evidence_spec": [
+    "板材牌号与硬度状态",
+    "板厚 T",
+    "各折弯内半径 R",
+    "折弯方向与纤维方向关系"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "sheetmetal",
+  "aspect_name": "钣金件设计",
+  "scope": {
+    "process": "sheetmetal"
+  }
+}

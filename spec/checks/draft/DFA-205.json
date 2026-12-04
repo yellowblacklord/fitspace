@@ -1,0 +1,52 @@
+{
+  "id": "DFA-205",
+  "title": "孔轴插入防卡滞：1+L² > (1−c)²(μ²+1) 才可自由滑入",
+  "category": "clearance",
+  "applies_to": "thin_disc_in_hole",
+  "evidence_required": [
+    "无量纲径向间隙 c",
+    "沿插入轴长度 L",
+    "摩擦系数 μ",
+    "施力线偏心 e/方向",
+    "导入倒角形式"
+  ],
+  "predicate": "free_slide ⇔ 1+L² > (1−c)²(μ²+1)（式 3.18）",
+  "verdict": {
+    "fail_if": "1+L² ≤ (1−c)²(μ²+1)：薄而短、间隙偏大、摩擦不低，孔口楔紧且松手不自解脱",
+    "pass_if": "1+L² > (1−c)²(μ²+1)，或施力沿孔轴（m=1 永不卡滞）",
+    "na_if": "非圆柱配合，或受控压装设备完成"
+  },
+  "counterexample": "薄垫圈套螺栓：孔径取 1，垫片厚度 L 很小、c 与 μ 均不小，落在卡滞区间；书中习题即要求改变厚度以脱离该条件。",
+  "source": {
+    "type": "handbook",
+    "title": "Boothroyd et al., 3rd Ed.",
+    "locator": "13_Chapter03.xhtml §3.14-3.15（txt L6680, L6728-6734）",
+    "quote": "When m = 1, the force is applied along the axis of the peg. Because (1 + L 2 ) must always be larger than (1 − c ) 2 , the parts never jam under these circumstances.",
+    "note": "式 3.17/3.18 上标在纯文本中丢失，按上下文还原为 L²/(1−c)²；μ 需外部输入"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "clearance",
+  "severity": "major",
+  "evidence_spec": [
+    "无量纲径向间隙 c",
+    "沿插入轴长度 L",
+    "摩擦系数 μ",
+    "施力线偏心 e/方向",
+    "导入倒角形式"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  }
+}

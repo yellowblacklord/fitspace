@@ -1,0 +1,51 @@
+{
+  "id": "TOL-302",
+  "title": "一维尺寸链按 ±1.0 灵敏度带符号叠加，不得取绝对值相加",
+  "category": "tolerance",
+  "applies_to": "1d_dimension_chain",
+  "evidence_required": [
+    "各组成环增/减环符号",
+    "各环公差 Ti",
+    "所用模型（WC/RSS）"
+  ],
+  "predicate": "一维链灵敏度恒为 ±1.0；WC 按符号算术叠加，RSS 平方和开方，两者不得混用",
+  "verdict": {
+    "fail_if": "减环被当增环或取绝对值；或同一结论里 WC 与 RSS 并列未标口径",
+    "pass_if": "符号可追溯，叠加式与模型一致，结论只用一种口径",
+    "na_if": "存在角度环或二维矢量环，须转 2-D/3-D"
+  },
+  "counterexample": "5 个组成环全取绝对值相加，其中两个是减环却按增环处理，WC 偏大后又用 RSS 缩小，两个口径都无人复核。",
+  "source": {
+    "type": "handbook",
+    "title": "Chase & Parkinson (1991)",
+    "locator": "chase_survey.txt p.2",
+    "quote": "For a one-dimensional tolerance stack the sensitivity is -+ 1.0.",
+    "note": "同页给出 1-D 的 WC 与 RSS 两式"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "tolerance",
+  "applies_to_all": [
+    "1d_dimension_chain"
+  ],
+  "severity": "minor",
+  "evidence_spec": [
+    "各组成环增/减环符号",
+    "各环公差 Ti",
+    "所用模型（WC/RSS）"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "tolerance",
+  "aspect_name": "公差分析",
+  "scope": {
+    "process": "tolerance"
+  }
+}

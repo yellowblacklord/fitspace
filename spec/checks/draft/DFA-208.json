@@ -1,0 +1,50 @@
+{
+  "id": "DFA-208",
+  "title": "散装件不得互锁缠绕：孔/槽应小于可穿入的凸起",
+  "category": "manufacturability",
+  "applies_to": "interlocking_projection",
+  "evidence_required": [
+    "供料方式",
+    "凸起与孔/槽尺寸关系",
+    "是否开放钩状/螺旋/薄边",
+    "严重缠结判据 1.5 s"
+  ],
+  "predicate": "∃(projection p, hole h): size(h) ≥ size(p) ∧ 可互相贯穿 → fail",
+  "verdict": {
+    "fail_if": "孔/槽 ≥ 可穿入凸起，或存在开放螺旋/钩状/薄边",
+    "pass_if": "所有孔槽小于对应凸起，或无穿入性特征",
+    "na_if": "编带/托盘定向供料，或连料带一次性冲裁"
+  },
+  "counterexample": "开口螺旋弹簧与带大孔垫片同装料斗：弹簧端部互相勾挂、垫片沿轴串套，需两手分离；原文把额外处理时间 ≥1.5 s 定义为 severe nest or tangle。",
+  "source": {
+    "type": "handbook",
+    "title": "Boothroyd et al., 3rd Ed.",
+    "locator": "15_Chapter05.xhtml §5.9-5.10.2（txt L9265, L9200-9202）；13_Chapter03.xhtml（txt L6559）",
+    "quote": "Avoid projections, holes, or slots that cause tangling with identical parts",
+    "note": "1.5 s 是时间阈值；几何侧只有相对关系，无绝对尺寸"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "manufacturability",
+  "severity": "major",
+  "evidence_spec": [
+    "供料方式",
+    "凸起与孔/槽尺寸关系",
+    "是否开放钩状/螺旋/薄边",
+    "严重缠结判据 1.5 s"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  }
+}

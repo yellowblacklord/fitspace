@@ -1,0 +1,53 @@
+{
+  "id": "TOL-308",
+  "title": "线性化只在小变异附近成立，超出须用非线性或 Monte Carlo 复核",
+  "category": "tolerance",
+  "applies_to": "linearization_validity",
+  "evidence_required": [
+    "线性化点",
+    "变异量级说明",
+    "转角/摆角范围",
+    "至少一次独立复核"
+  ],
+  "predicate": "环方程是非线性的，只有小变异可用 DLM 线性化；否则须非线性求解或 Monte Carlo",
+  "verdict": {
+    "fail_if": "全行程/大转角下只报一阶灵敏度结果且无独立复核",
+    "pass_if": "给出小变异论证并有 Monte Carlo/非线性/实测对照",
+    "na_if": "纯线性一维链"
+  },
+  "counterexample": "摆杆在 0°~360° 摆动，评审用 0° 处的一阶灵敏度外推到全行程，与 Monte Carlo 结果差一倍仍按 DLM 签核。",
+  "source": {
+    "type": "handbook",
+    "title": "Gao, Chase & Magleby (1998)",
+    "locator": "chase_3d.txt p.7",
+    "quote": "for small variations about the nominal of each component in the assembly",
+    "note": "原文未给「小变异」的数值判据"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "tolerance",
+  "applies_to_all": [
+    "linearization_validity"
+  ],
+  "severity": "minor",
+  "evidence_spec": [
+    "线性化点",
+    "变异量级说明",
+    "转角/摆角范围",
+    "至少一次独立复核"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "tolerance",
+  "aspect_name": "公差分析",
+  "scope": {
+    "process": "tolerance"
+  }
+}

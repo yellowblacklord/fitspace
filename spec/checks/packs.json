@@ -1,0 +1,65 @@
+{
+  "version": "0.1",
+  "note": "规则包清单：一个包 = 一组规则 + 依赖的检测器 + 默认启用状态。发布时按包出，不按单条出。",
+  "packs": [
+    {
+      "id": "assembly",
+      "name": "装配体检",
+      "rules": ["DFA-201", "DFA-202", "DFA-203", "DFA-204", "DFA-205", "DFA-206",
+                "DFA-207", "DFA-208", "DFA-209", "DFA-210", "DFM-001", "DFM-004"],
+      "required_detectors": ["solid.parts", "faces.contact", "dims.thickness", "dims.clearance"],
+      "default_on": true
+    },
+    {
+      "id": "dfm",
+      "name": "工艺性检查（机加工）",
+      "rules": ["DFM-001", "DFM-002", "DFM-003", "DFM-004", "DFM-005",
+                "DFM-101", "DFM-102", "DFM-103", "DFM-104", "DFM-105",
+                "DFM-106", "DFM-107", "DFM-108", "DFM-109", "DFM-110"],
+      "required_detectors": ["features.hole", "features.fillet", "features.pocket",
+                             "features.thread", "features.wall", "features.chamfer"],
+      "default_on": true
+    },
+    {
+      "id": "plastic",
+      "name": "塑胶件设计",
+      "rules": ["PLA-401", "PLA-402", "PLA-403", "PLA-404", "PLA-405", "PLA-406"],
+      "required_detectors": ["wall.thickness", "draft.angle", "features.rib",
+                             "features.boss", "features.fillet"],
+      "default_on": true,
+      "note": "来源：钟元《面向制造和装配的产品设计指南》第2版 第3章"
+    },
+    {
+      "id": "sheetmetal",
+      "name": "钣金件设计",
+      "rules": ["SHM-501", "SHM-502", "SHM-503", "SHM-504"],
+      "required_detectors": ["sheet.thickness", "features.bend", "features.hole"],
+      "default_on": true,
+      "note": "来源：钟元《面向制造和装配的产品设计指南》第2版 第4章"
+    },
+    {
+      "id": "tolerance",
+      "name": "公差分析",
+      "rules": ["TOL-301", "TOL-302", "TOL-303", "TOL-304", "TOL-305", "TOL-306", "TOL-307", "TOL-308", "TOL-309", "TOL-310", "TOL-311"],
+      "required_detectors": ["tolerance.chain_model"],
+      "default_on": false,
+      "note": "输入是显式声明的尺寸链，不是几何；只做模型声明检查（TOL-301~308），不替代 CETOL/3DCS 求解器"
+    },
+    {
+      "id": "drawing",
+      "name": "出图规范",
+      "rules": [],
+      "required_detectors": ["dxf.parse"],
+      "default_on": false,
+      "note": "未开始：输入是 DXF，需要独立的 S0'"
+    },
+    {
+      "id": "stdparts",
+      "name": "标准件与配合",
+      "rules": [],
+      "required_detectors": ["bom.join"],
+      "default_on": false,
+      "note": "未开始：依赖 BOM"
+    }
+  ]
+}

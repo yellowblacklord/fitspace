@@ -1,0 +1,73 @@
+{
+  "id": "DFM-003",
+  "title": "最小壁厚（按工艺给阈值）",
+  "category": "manufacturability",
+  "applies_to": "thin_wall_region",
+  "evidence_required": [
+    "local_wall_thickness",
+    "process",
+    "material"
+  ],
+  "predicate": "任意局部壁厚不得小于该工艺/材料的最小可制造壁厚",
+  "verdict": {
+    "fail_if": "存在局部壁厚 < 该工艺阈值",
+    "pass_if": "全部局部壁厚 >= 阈值，或厚度公差内",
+    "na_if": "该区域是自由曲面/无法稳定测厚"
+  },
+  "counterexample": "按 1mm 均壁设计 ABS 零件：薄壁处在注塑时充填不足（短射），且脱模变形；同一零件若改为机加工则完全没问题——**阈值不由几何决定，由工艺决定**。",
+  "thresholds": {
+    "injection_molding_abs": {
+      "min_wall_mm": 1.2,
+      "note": "常规 1.5~3mm，1.2 为下限"
+    },
+    "injection_molding_pc": {
+      "min_wall_mm": 1.5,
+      "note": "流动性差于 ABS"
+    },
+    "machining_aluminum": {
+      "min_wall_mm": 0.8,
+      "note": "受刀具悬伸与振动限制"
+    },
+    "machining_steel": {
+      "min_wall_mm": 1.0,
+      "note": "同上"
+    },
+    "die_casting_alu": {
+      "min_wall_mm": 1.5,
+      "note": "填充距离与壁厚相关"
+    }
+  },
+  "source": {
+    "type": "handbook",
+    "title": "注塑件/机加工件通用设计准则",
+    "url": "",
+    "note": "阈值随材料与设备变化，仅作默认值，需按实际工艺覆盖"
+  },
+  "confidence": "medium",
+  "automatable": "full",
+  "severity": "major",
+  "evidence_spec": [
+    "local_wall_thickness",
+    "process",
+    "material"
+  ],
+  "detector": {
+    "name": "wall.thickness",
+    "params": {}
+  },
+  "samples": {
+    "violating": "samples/DFM-003/bad.step",
+    "passing": "samples/DFM-003/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "evaluator": {
+    "id": "min_wall_thickness"
+  },
+  "aspect": "general",
+  "aspect_name": "通用结构",
+  "requires": [
+    "process"
+  ]
+}

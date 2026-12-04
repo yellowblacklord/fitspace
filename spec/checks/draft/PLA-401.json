@@ -1,0 +1,54 @@
+{
+  "id": "PLA-401",
+  "title": "塑胶件壁厚均匀，厚薄差须以 3T 长度过渡",
+  "category": "manufacturability",
+  "applies_to": "uniform_wall",
+  "evidence_required": [
+    "主壁名义厚度 T 的认定依据",
+    "各截面局部厚度采样",
+    "厚薄交界过渡长度实测",
+    "外观面是否可见缩水"
+  ],
+  "predicate": "同一截面厚度应接近一致；不可避免时厚薄之间以 L≥3T 渐变过渡，禁止台阶突变；厚区可掏空使等效壁厚回到 T",
+  "verdict": {
+    "fail_if": "同一截面相邻区域 Tmax/Tmin 明显偏离且无过渡（L<3T），或厚度突变台阶、厚区未掏空",
+    "pass_if": "各截面厚度基本一致；或厚薄交界以 L≥3T 过渡；或厚区已掏空",
+    "na_if": "零件无主壁/无厚度差异，或该处为功能凸台已按 PLA-406 处理"
+  },
+  "counterexample": "主壁与厚壁之间直接直角突变：厚度由 2T 一步跳到 5T，冷却与收缩不均，背面出现应力痕与缩水，薄厚交界处还因应力集中开裂。",
+  "source": {
+    "type": "handbook",
+    "title": "面向制造和装配的产品设计指南（钟元）第2版",
+    "locator": "p.133-134",
+    "quote": "最理想的零件壁厚分布是在零件的任一截面上零件厚度均匀一致",
+    "note": "p.134 给出唯一量化值：过渡区域长度为厚度的 3 倍；未给均匀性百分比容差"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "manufacturability",
+  "applies_to_all": [
+    "uniform_wall",
+    "wall_thickness_map"
+  ],
+  "severity": "major",
+  "evidence_spec": [
+    "主壁名义厚度 T 的认定依据",
+    "各截面局部厚度采样",
+    "厚薄交界过渡长度实测",
+    "外观面是否可见缩水"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "injection",
+  "aspect_name": "注塑件设计",
+  "scope": {
+    "process": "injection"
+  }
+}

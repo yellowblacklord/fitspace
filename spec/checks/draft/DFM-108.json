@@ -1,0 +1,49 @@
+{
+  "id": "DFM-108",
+  "title": "精车回转面上分布横孔/键槽/铣扁（断续切削与二次装夹）",
+  "category": "manufacturability",
+  "applies_to": "interrupted_turned_surface",
+  "evidence_required": [
+    "回转体主轴线",
+    "外圆/端面上的横孔、键槽、铣扁、缺口",
+    "该表面粗糙度与公差等级",
+    "是否注明工序顺序"
+  ],
+  "predicate": "∃ feature ∈ {cross_hole, keyway, milled_flat, slot} on cylinder_surface ∧ (Ra ≤ 1.6 ∨ 公差等级 ≤ IT7) ∧ ¬sequence_note",
+  "verdict": {
+    "fail_if": "精车/精磨外圆上分布横孔、键槽或铣扁，且图纸未说明先车后铣或车铣复合",
+    "pass_if": "此类特征位于非配合面（Ra ≥ 3.2），或图纸注明先加工回转面再铣削",
+    "na_if": "缺表面质量/公差标注；毛坯为铸件；无法判定是否为车削件"
+  },
+  "counterexample": "φ40h6 精车外圆上先钻两个 φ8 横孔再精车，车刀过孔时断续冲击，孔口两侧出现 0.05mm 振纹，圆度与 Ra 双双超差。",
+  "source": {
+    "type": "expert",
+    "title": "车间工艺经验：断续切削对精车表面质量的影响",
+    "url": null,
+    "note": "未核对；来自车削工艺常识，无对应手册条目"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "CNC 车削",
+  "severity": "major",
+  "evidence_spec": [
+    "回转体主轴线",
+    "外圆/端面上的横孔、键槽、铣扁、缺口",
+    "该表面粗糙度与公差等级",
+    "是否注明工序顺序"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {
+    "process": "cnc"
+  }
+}

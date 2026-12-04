@@ -1,0 +1,56 @@
+{
+  "id": "DFM-101",
+  "title": "深盲孔长径比超限（排屑与钻头刚性不足）",
+  "category": "manufacturability",
+  "applies_to": "deep_blind_hole",
+  "evidence_required": [
+    "孔轴线",
+    "公称直径 D",
+    "孔深 L（孔口面到孔底最低点）",
+    "blind/through 标志",
+    "图中是否标注啄钻、内冷或枪钻工艺"
+  ],
+  "predicate": "is_blind(hole) ∧ (L/D) ≥ 8（阈值区间 5–8：D≤6 取 5，D>20 取 10）∧ ¬has_deep_hole_note(drawing)",
+  "verdict": {
+    "fail_if": "盲孔且 L/D ≥ 8（小孔 D≤6 时 ≥5），图上无啄钻/内冷/深孔钻工艺标注",
+    "pass_if": "L/D ≤ 5；或 L/D ≤ 10 且图纸明确标注啄钻＋内冷/枪钻等深孔工艺",
+    "na_if": "5 < L/D < 8（灰区需工艺确认）；孔为通孔；缺轴线或深度数据"
+  },
+  "counterexample": "45 钢板上一根 φ8、深 90mm 的盲孔（L/D≈11），图纸只写“钻”而未注啄钻与内冷；实际排屑不畅、钻头折断两次，孔轴线偏斜 0.4mm，最后只能改从背面钻通或改电火花。",
+  "source": {
+    "type": "handbook",
+    "title": "Machinery's Handbook 钻削与深孔加工章节；《机械加工工艺师手册》深孔钻削条目",
+    "url": null,
+    "note": "仅作通用钻削工艺共识引用；版本、页码与条文未核对，L/D 分界取自车间经验区间"
+  },
+  "confidence": "medium",
+  "automatable": "full",
+  "process": "CNC 钻孔",
+  "severity": "major",
+  "evidence_spec": [
+    "孔轴线",
+    "公称直径 D",
+    "孔深 L（孔口面到孔底最低点）",
+    "blind/through 标志",
+    "图中是否标注啄钻、内冷或枪钻工艺"
+  ],
+  "detector": {
+    "name": "hole.detect",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "deep_hole_ratio"
+  },
+  "samples": {
+    "violating": "samples/DFM-101/bad.step",
+    "passing": "samples/DFM-101/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {
+    "process": "cnc"
+  }
+}

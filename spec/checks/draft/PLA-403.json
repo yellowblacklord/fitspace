@@ -1,0 +1,58 @@
+{
+  "id": "PLA-403",
+  "title": "与脱模方向平行的成型面必须有脱模斜度，一般 1°~2°",
+  "category": "manufacturability",
+  "applies_to": "draft_face",
+  "evidence_required": [
+    "开模方向定义",
+    "各成型面相对开模方向夹角 α",
+    "是否咬花面/复杂面/玻纤增强/厚壁",
+    "功能配合面间隙一致性"
+  ],
+  "predicate": "无特殊要求时 1°≤α≤2°；收缩率大、厚壁、咬花、复杂面、玻纤取更大值；凸模侧斜度小于凹模侧；功能配合处斜度不得破坏间隙一致性",
+  "verdict": {
+    "fail_if": "存在 α≈0° 且未设侧抽芯的成型面；或斜度方向使按钮/滑块配合面上下间隙不一致",
+    "pass_if": "所有脱模面 α 在 1°~2°（按材料/纹理上调），且不影响功能配合",
+    "na_if": "该面为分型面上的平面、非成型面，或已设计侧抽芯"
+  },
+  "counterexample": "电池仓盖深腔侧壁与开模方向完全平行（0°），顶出时侧壁被型芯刮出拉白痕迹；按钮因面板斜度方向错误，配合面上侧间隙大下侧小，按动时摇晃卡死。",
+  "source": {
+    "type": "handbook",
+    "title": "面向制造和装配的产品设计指南（钟元）第2版",
+    "locator": "p.136",
+    "quote": "零件若无特殊要求，脱模斜度一般取1°～2°",
+    "note": "1°~2° 出自正文编号条目（非表格）；p.136-137 另列 10 条斜度设计原则"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "manufacturability",
+  "applies_to_all": [
+    "draft_face"
+  ],
+  "severity": "major",
+  "evidence_spec": [
+    "开模方向定义",
+    "各成型面相对开模方向夹角 α",
+    "是否咬花面/复杂面/玻纤增强/厚壁",
+    "功能配合面间隙一致性"
+  ],
+  "detector": {
+    "name": "draft.angle",
+    "params": {}
+  },
+  "samples": {
+    "violating": "samples/PLA-403/bad.step",
+    "passing": "samples/PLA-403/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "evaluator": {
+    "id": "draft_angle"
+  },
+  "aspect": "injection",
+  "aspect_name": "注塑件设计",
+  "scope": {
+    "process": "injection"
+  }
+}

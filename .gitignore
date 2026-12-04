@@ -1,0 +1,23 @@
+# 生成物与第三方内容，不纳入版本库
+out/
+__pycache__/
+*.pyc
+
+# 书籍提取文本（版权内容，仅本地研究用，禁止分发）
+data/books/
+
+# 第三方数据集（IFC 样本、ifc-bench 清单等），请自行从原始来源获取
+data/*.ifc
+data/ifc-bench-*
+
+# 个人对话存档（含隐私）
+docs/refs/
+
+# 本地虚拟环境与编辑器
+.venv/
+.vscode/
+.idea/
+
+# 临时文件
+*.tmp
+*.log

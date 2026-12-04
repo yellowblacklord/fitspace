@@ -1,0 +1,54 @@
+{
+  "id": "DFM-102",
+  "title": "孔口落在斜面/曲面上导致钻头偏斜与破边",
+  "category": "manufacturability",
+  "applies_to": "inclined_hole_opening",
+  "evidence_required": [
+    "孔轴线方向",
+    "孔口相邻面的法向",
+    "孔口是否存在垂直于轴线的预加工平台或锪平面",
+    "孔径"
+  ],
+  "predicate": "angle(axis, opening_face_normal) ≥ 15°（阈值区间 10–20°）∧ ¬exists_perpendicular_spotface(opening, t ≥ 1mm, d ≥ 1.2D)",
+  "verdict": {
+    "fail_if": "入口或出口面与孔轴线夹角 ≥ 15°，且该处无垂直锪平面或铣平台",
+    "pass_if": "夹角 ≤ 5°；或存在垂直于轴线的锪平面且直径 ≥ 1.2D、深度 ≥ 1mm",
+    "na_if": "5° < 夹角 < 15°（灰区）；交线只落在倒角/圆角上；缺孔口面法向数据"
+  },
+  "counterexample": "30° 斜面上直接钻 φ6 孔，钻头入口单边受力，孔位偏移 0.3mm、孔口崩成椭圆；出口又落在下半部曲面上，翻边毛刺 0.5mm，密封圈压不实，试压渗漏。",
+  "source": {
+    "type": "handbook",
+    "title": "《机械设计手册》钻削工艺性条目；Machinery's Handbook — Drilling",
+    "url": null,
+    "note": "斜面上钻孔应先铣平台为通用工艺要求；版本与页码未核对，允许夹角限值未核对"
+  },
+  "confidence": "medium",
+  "automatable": "full",
+  "process": "CNC 钻孔",
+  "severity": "major",
+  "evidence_spec": [
+    "孔轴线方向",
+    "孔口相邻面的法向",
+    "孔口是否存在垂直于轴线的预加工平台或锪平面",
+    "孔径"
+  ],
+  "detector": {
+    "name": "hole.opening",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "opening_angle"
+  },
+  "samples": {
+    "violating": "samples/DFM-102/bad.step",
+    "passing": "samples/DFM-102/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {
+    "process": "cnc"
+  }
+}

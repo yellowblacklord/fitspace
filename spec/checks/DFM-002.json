@@ -1,0 +1,48 @@
+{
+  "id": "DFM-002",
+  "title": "阶梯轴肩应有退刀槽（而非只给孔口倒角）",
+  "category": "manufacturability",
+  "applies_to": "stepped_shaft_shoulder",
+  "evidence_required": [
+    "shoulder_face",
+    "mating_bore_corner",
+    "groove_present",
+    "groove_dims"
+  ],
+  "predicate": "当配合孔端面需要贴到轴肩时，轴肩根部必须有退刀槽或圆角让位；仅把孔口倒角不能保证端面贴合",
+  "verdict": {
+    "fail_if": "存在轴肩贴合需求，且轴肩根部无退刀槽/无让位圆角，且配合件孔口仅有倒角",
+    "pass_if": "轴肩根部有退刀槽（宽×深符合工艺）或有足够让位圆角",
+    "na_if": "该轴肩不承担轴向定位（不贴合）"
+  },
+  "counterexample": "为了让配合孔端面贴紧轴肩，把孔口倒一个大角。结果轴肩先顶到倒角斜面，接触变成线接触：既不能保证端面贴合，又在根部造成应力集中；正确做法是在轴肩根部开退刀槽（越程槽），让砂轮/刀具能退出来。",
+  "source": {
+    "type": "video",
+    "title": "Most Mechanical Engineers Misunderstand This Simple Feature（同源姊妹期）",
+    "url": "https://www.bilibili.com/video/BV1VTGw68EYn/",
+    "note": "内容未逐帧核对，按标题与摘要转述"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "severity": "major",
+  "evidence_spec": [
+    "shoulder_face",
+    "mating_bore_corner",
+    "groove_present",
+    "groove_dims"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {
+    "process": "cnc"
+  }
+}

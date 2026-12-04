@@ -1,0 +1,55 @@
+{
+  "id": "DFA-209",
+  "title": "可抓取最小尺寸：厚度 >2mm 且外形 >15mm",
+  "category": "manufacturability",
+  "applies_to": "thin_plate_below_2mm",
+  "evidence_required": [
+    "厚度 t（圆柱件取半径）",
+    "外形尺寸 s（投影最大非对角尺寸）",
+    "是否需镊子",
+    "材料柔性/粘滑"
+  ],
+  "predicate": "t>2mm ∧ s>15mm；s<2mm 必须用镊子",
+  "verdict": {
+    "fail_if": "t≤2mm（长圆柱按直径 4mm 计）或 s<2mm",
+    "pass_if": "t>2mm 且 s>15mm 且无柔性/粘滑困难",
+    "na_if": "料带/托盘定位供料，或真空/夹爪自动拾放"
+  },
+  "counterexample": "厚度 1.9mm 的零件本可归 code 00，因差 0.1mm 不足 2mm 被判 code 02，估计处理时间从 1.13s 升至 1.69s，罚 0.56s（原文算例）。",
+  "source": {
+    "type": "handbook",
+    "title": "Boothroyd et al., 3rd Ed.",
+    "locator": "13_Chapter03.xhtml §3.7/§3.19（txt L6493-6495, L6877-6878, L6431）",
+    "quote": "tweezers can be assumed to be necessary when the size is less than 2 mm",
+    "note": "2mm 与 15mm 均为原文数值；分类边界附近估计误差可达约 50%"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "manufacturability",
+  "severity": "major",
+  "evidence_spec": [
+    "厚度 t（圆柱件取半径）",
+    "外形尺寸 s（投影最大非对角尺寸）",
+    "是否需镊子",
+    "材料柔性/粘滑"
+  ],
+  "detector": {
+    "name": "dims.bbox",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "min_graspable"
+  },
+  "samples": {
+    "violating": "samples/DFA-209/bad.step",
+    "passing": "samples/DFA-209/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  }
+}

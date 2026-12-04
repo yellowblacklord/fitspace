@@ -1,0 +1,55 @@
+{
+  "id": "PLA-404",
+  "title": "加强筋厚度 ≤ 壁厚 50%~60%，高 ≤3T，间距 ≥2T，根部圆角 0.25T~0.5T，斜度 0.5°~1.5°",
+  "category": "manufacturability",
+  "applies_to": "rib_thickness",
+  "evidence_required": [
+    "主壁名义厚度 T 与外观面标识",
+    "每根筋的根部厚度/高度/净间距",
+    "筋根部圆角与侧壁斜度",
+    "对应外观面是否允许缩水"
+  ],
+  "predicate": "外观件：rib_thk ≤ 50%~60%T；rib_height ≤ 3T；rib_pitch ≥ 2T；root_fillet 0.25~0.5T；draft 0.5°~1.5°；筋端避免直角困气",
+  "verdict": {
+    "fail_if": "筋厚 >60%T 且正对可见外观面；筋高 >3T；筋间距 <2T；根部圆角 <0.25T；0° 斜度；筋端直角",
+    "pass_if": "五项均在区间内，或已按非外观件放宽并给浇口补偿",
+    "na_if": "零件上无加强筋特征"
+  },
+  "counterexample": "ABS 上盖把加强筋做成与主壁等厚（1.0T），外观面正对每根筋处出现缩水凹痕；筋高做到 5T 且斜度 0.5°，筋顶过窄注射不满。",
+  "source": {
+    "type": "handbook",
+    "title": "面向制造和装配的产品设计指南（钟元）第2版",
+    "locator": "p.138-139",
+    "quote": "加强筋的厚度不应该超过塑胶件壁厚的50%~60%",
+    "note": "高度 3T/间距 2T/圆角 0.25~0.5T/斜度 0.5°~1.5° 见 p.139 第 2~5 条；表3-8 逐材料比值 OCR 字符倒序，未采用"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "manufacturability",
+  "applies_to_all": [
+    "rib_thickness",
+    "rib_height",
+    "rib_root_fillet"
+  ],
+  "severity": "major",
+  "evidence_spec": [
+    "主壁名义厚度 T 与外观面标识",
+    "每根筋的根部厚度/高度/净间距",
+    "筋根部圆角与侧壁斜度",
+    "对应外观面是否允许缩水"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "injection",
+  "aspect_name": "注塑件设计",
+  "scope": {
+    "process": "injection"
+  }
+}

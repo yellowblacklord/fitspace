@@ -1,0 +1,54 @@
+{
+  "id": "DFM-110",
+  "title": "内圆角半径不在标准刀具系列（非标刀具与过切风险）",
+  "category": "manufacturability",
+  "applies_to": "internal_fillet_radius",
+  "evidence_required": [
+    "所有内圆角半径集合",
+    "车间刀具库标准半径表",
+    "该圆角是否由铸/锻毛坯直接成形",
+    "是否允许定制刀具"
+  ],
+  "predicate": "∃ r ∈ fillet_radii: r ∉ standard_cutter_radii(刀具库) ∧ ¬allow_custom_tool_note",
+  "verdict": {
+    "fail_if": "内圆角半径不在标准立铣刀半径集合内，且图纸无允许过切或定制刀具说明",
+    "pass_if": "所有内圆角半径均 ∈ 标准刀具半径集合",
+    "na_if": "未配置刀具库无法查表；该圆角为铸/锻件毛坯圆角、非切削形成"
+  },
+  "counterexample": "深腔根部标 R1.7，刀具目录只有 R1.5 与 R2；车间用 R2 刀过切 0.3mm 导致壁厚减薄，或定制 R1.7 刀，单件成本翻倍、交期多三天。",
+  "source": {
+    "type": "handbook",
+    "title": "刀具厂商标准立铣刀半径系列（常见 0.5/1/1.5/2/3/4/5/6/8/10/12/16）",
+    "url": null,
+    "note": "半径集合随供应商变化，具体目录与标准号未核对；只判标准化，不判强度"
+  },
+  "confidence": "medium",
+  "automatable": "full",
+  "process": "CNC 铣削",
+  "severity": "major",
+  "evidence_spec": [
+    "所有内圆角半径集合",
+    "车间刀具库标准半径表",
+    "该圆角是否由铸/锻毛坯直接成形",
+    "是否允许定制刀具"
+  ],
+  "detector": {
+    "name": "fillet.radius_set",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "fillet_standard"
+  },
+  "samples": {
+    "violating": "samples/DFM-110/bad.step",
+    "passing": "samples/DFM-110/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {
+    "process": "cnc"
+  }
+}

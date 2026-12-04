@@ -1,0 +1,59 @@
+{
+  "id": "SHM-502",
+  "title": "冲孔到折弯边/成形特征距离 ≥ 1.5T + R",
+  "category": "manufacturability",
+  "applies_to": "hole_to_bend",
+  "evidence_required": [
+    "板厚 T 与折弯/成形半径 R",
+    "孔边到折弯线最短距离 E",
+    "折弯顺序",
+    "是否已加工艺切口"
+  ],
+  "predicate": "E ≥ 1.5T + R；不满足时加大距离、先折后冲（不推荐）或加工艺切口",
+  "verdict": {
+    "fail_if": "E < 1.5T + R 且无工艺切口/无先折后冲方案，或展开后冲裁间隙过小",
+    "pass_if": "E ≥ 1.5T + R；或已设工艺切口/合理折弯顺序",
+    "na_if": "该孔与任何折弯线/成形特征距离远大于 1.5T+R，或无折弯特征"
+  },
+  "counterexample": "φ4 冲孔距折弯线仅 1mm（远小于 1.5T+R），折弯时孔被拉成椭圆并整体扭曲，孔位偏移，后续螺钉装不进去。",
+  "source": {
+    "type": "handbook",
+    "title": "面向制造和装配的产品设计指南（钟元）第2版",
+    "locator": "p.202",
+    "quote": "钣金件冲裁孔距离钣金件折弯边或成形特征的距离最小为钣金件厚度的1.5倍加上折弯半径或成形半径",
+    "note": "同条给出三种补救方案；全部为正文表述"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "manufacturability",
+  "applies_to_all": [
+    "hole_to_bend",
+    "hole_edge_distance"
+  ],
+  "severity": "major",
+  "evidence_spec": [
+    "板厚 T 与折弯/成形半径 R",
+    "孔边到折弯线最短距离 E",
+    "折弯顺序",
+    "是否已加工艺切口"
+  ],
+  "detector": {
+    "name": "hole.to_bend",
+    "params": {}
+  },
+  "samples": {
+    "violating": "samples/SHM-502/bad.step",
+    "passing": "samples/SHM-502/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
+  "evaluator": {
+    "id": "hole_bend"
+  },
+  "aspect": "sheetmetal",
+  "aspect_name": "钣金件设计",
+  "scope": {
+    "process": "sheetmetal"
+  }
+}

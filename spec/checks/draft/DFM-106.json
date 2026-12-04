@@ -1,0 +1,51 @@
+{
+  "id": "DFM-106",
+  "title": "螺纹盲孔底孔深度不足（丝锥顶死、有效螺纹不够）",
+  "category": "manufacturability",
+  "applies_to": "threaded_blind_hole",
+  "evidence_required": [
+    "螺纹规格与螺距 P",
+    "有效螺纹深度",
+    "底孔深度",
+    "blind 标志",
+    "是否要求螺纹到底"
+  ],
+  "predicate": "bottom_hole_depth − thread_depth < 3×P（收尾余量区间 2–3 牙）",
+  "verdict": {
+    "fail_if": "底孔深度 − 有效螺纹深度 < 3P（未计钻尖高度），丝锥无收尾空间",
+    "pass_if": "余量 ≥ 4P ＋ 钻尖高度（约 0.3D）",
+    "na_if": "2P–4P 之间灰区；通孔；钢丝螺套/自攻等特殊形式；缺螺纹标注"
+  },
+  "counterexample": "M6 螺纹要求有效深 15mm，底孔只画到 16mm，攻丝时丝锥顶到孔底，实际有效螺纹只有 12mm，螺栓拧入 10mm 就顶死，装配后法兰间隙 2mm 渗油。",
+  "source": {
+    "type": "handbook",
+    "title": "攻丝盲孔需预留收尾与容屑空间的通用工艺要求",
+    "url": null,
+    "note": "余量 2–3 牙为车间通行写法，未核对手册原文与标准条款"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "攻丝",
+  "severity": "major",
+  "evidence_spec": [
+    "螺纹规格与螺距 P",
+    "有效螺纹深度",
+    "底孔深度",
+    "blind 标志",
+    "是否要求螺纹到底"
+  ],
+  "detector": {
+    "name": "unknown",
+    "params": {}
+  },
+  "samples": null,
+  "precision_target": 0.95,
+  "version": "1.0.0-beta",
+  "supersedes": null,
+  "needs_review": "缺正反样例，未达上线门禁",
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {
+    "process": "cnc"
+  }
+}

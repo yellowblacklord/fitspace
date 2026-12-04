@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fitspace.dev/spec/semantic_ir/0.1/schema.json",
+  "title": "Fitspace Semantic IR",
+  "description": "CAD/BIM 与游戏资产之间的唯一契约。版本化；不兼容变更必须升 minor 并写迁移脚本。",
+  "type": "object",
+  "required": ["ir_version", "kind", "meta", "coordinate_system", "nodes", "relations"],
+  "additionalProperties": false,
+  "properties": {
+    "ir_version": { "const": "0.1" },
+    "kind": { "enum": ["building", "assembly"] },
+    "meta": { "$ref": "#/$defs/meta" },
+    "coordinate_system": { "$ref": "#/$defs/coordinate_system" },
+    "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" }, "minItems": 1 },
+    "relations": { "type": "array", "items": { "$ref": "#/$defs/relation" } },
+    "units_note": { "type": "string" }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:[A-Za-z0-9_.\\-]+$",
+      "description": "前缀 = kind，例如 wall:W-01、space:R-101、part:P-3"
+    },
+    "meta": {
+      "type": "object",
+      "required": ["source_format", "units", "license"],
+      "additionalProperties": false,
+      "properties": {
+        "source_format": { "enum": ["ifc", "dwg", "dxf", "step", "gltf", "obj", "synthetic"] },
+        "source_uri": { "type": "string" },
+        "source_sha256": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" },
+        "units": { "enum": ["mm", "m"] },
+        "license": { "type": "string", "description": "SPDX 或原始许可名，例如 CC-BY-4.0、MIT" },
+        "generator": { "type": "string", "description": "生成器名@版本" },
+        "created_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "coordinate_system": {
+      "type": "object",
+      "required": ["up", "handedness", "to_meter"],
+      "additionalProperties": false,
+      "properties": {
+        "up": { "enum": ["Z", "Y"] },
+        "handedness": { "enum": ["right", "left"] },
+        "to_meter": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "vec3": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": { "type": "number" }
+    },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "t": { "$ref": "#/$defs/vec3", "description": "平移，单位见 meta.units" },
+        "r": { "$ref": "#/$defs/vec3", "description": "XYZ 欧拉角，度" },
+        "s": { "$ref": "#/$defs/vec3", "description": "缩放，默认 [1,1,1]" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["source"],
+      "additionalProperties": false,
+      "properties": {
+        "source": { "enum": ["ifc", "dwg", "dxf", "step", "gltf", "rule", "llm", "manual", "synthetic"] },
+        "ref": { "type": ["string", "null"], "description": "源文件内的引用，如 IfcGUID 或 handle" },
+        "rule": { "type": ["string", "null"], "description": "产生该语义的规则 ID" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "model": { "type": ["string", "null"], "description": "若来自 LLM，记录模型名" }
+      }
+    },
+    "geometry": {
+      "oneOf": [
+        { "$ref": "#/$defs/geom_none" },
+        { "$ref": "#/$defs/geom_prism" },
+        { "$ref": "#/$defs/geom_box" },
+        { "$ref": "#/$defs/geom_cylinder" },
+        { "$ref": "#/$defs/geom_mesh" }
+      ]
+    },
+    "geom_none": {
+      "type": "object", "required": ["type"],
+      "additionalProperties": false,
+      "properties": { "type": { "const": "none" } }
+    },
+    "geom_prism": {
+      "type": "object", "required": ["type", "profile", "z0", "z1"],
+      "additionalProperties": false,
+      "description": "任意闭合 2D 多边形沿 Z 挤出。墙、板、房间轮廓的主力表示。",
+      "properties": {
+        "type": { "const": "prism" },
+        "profile": {
+          "type": "array", "minItems": 3,
+          "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } }
+        },
+        "holes": {
+          "type": "array",
+          "items": {
+            "type": "array", "minItems": 3,
+            "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } }
+          }
+        },
+        "z0": { "type": "number" },
+        "z1": { "type": "number" }
+      }
+    },
+    "geom_box": {
+      "type": "object", "required": ["type", "size"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "box" },
+        "size": { "$ref": "#/$defs/vec3" },
+        "origin": { "type": "string", "enum": ["corner", "center"], "default": "center" }
+      }
+    },
+    "geom_cylinder": {
+      "type": "object", "required": ["type", "r", "h"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "cylinder" },
+        "r": { "type": "number", "exclusiveMinimum": 0 },
+        "h": { "type": "number", "exclusiveMinimum": 0 },
+        "axis": { "enum": ["x", "y", "z"], "default": "z" },
+        "segments": { "type": "integer", "minimum": 3, "default": 32 }
+      }
+    },
+    "geom_mesh": {
+      "type": "object", "required": ["type", "positions", "indices"],
+      "additionalProperties": false,
+      "description": "最后手段。任何进入 mesh 的几何都必须在 provenance 里注明为何不是参数化。",
+      "properties": {
+        "type": { "const": "mesh" },
+        "positions": { "type": "array", "items": { "type": "number" } },
+        "indices": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+        "closed": { "type": "boolean", "default": false }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "kind", "transform", "geometry"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": {
+          "enum": [
+            "site", "building", "storey", "space",
+            "wall", "slab", "column", "beam", "roof", "stair", "railing",
+            "opening", "door", "window",
+            "furniture", "equipment",
+            "part", "feature"
+          ]
+        },
+        "name": { "type": "string" },
+        "parent": {
+          "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }],
+          "description": "建筑域用 storey/space 挂载；机械域用 part 挂 feature"
+        },
+        "transform": { "$ref": "#/$defs/transform" },
+        "geometry": { "$ref": "#/$defs/geometry" },
+        "attributes": { "type": "object", "description": "键见 04-IR规范 §4 的推荐表" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "required": ["type", "src", "dst"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": ["hosts", "bounds", "connects", "supports", "mates", "adjacent"]
+        },
+        "src": { "$ref": "#/$defs/id" },
+        "dst": { "$ref": "#/$defs/id" },
+        "params": {
+          "type": "object",
+          "description": "connects: {via, clear_width_mm}；mates: {kind, clearance_mm}",
+          "additionalProperties": true
+        }
+      }
+    }
+  }
+}
