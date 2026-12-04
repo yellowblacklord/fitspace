@@ -330,6 +330,9 @@ python scripts\fitspace_check.py part.step --aspects cnc --out out\check
 python scripts\fitspace_check.py part.step --aspects cnc --profile spec\profiles\cnc-steel.json
 python scripts\fitspace_check.py part.step --aspects injection --profile spec\profiles\injection-pc.json
 python scripts\fitspace_check.py part.step --suggest          # 工艺推断建议
+
+# 公差链评估（读链 JSON，输出 WC/RSS/修正/MC 对比）
+python scripts\tol_chain.py spec\chains\gear_gap_demo.json --mc 50000 --out reports\tol-chain.md
 python scripts\fitspace_check.py part.step --aspects auto      # 用推断结果
 python scripts\fitspace_check.py part.step --aspects cnc --ctx "{\"process\":\"cnc\"}"
 
