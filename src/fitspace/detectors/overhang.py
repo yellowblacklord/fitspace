@@ -173,6 +173,12 @@ def _support_volume(shape, build, cos_lim, zmin, max_rays=2000):
             h = min(inter.WParameter(k) for k in range(1, inter.NbPnt() + 1))
             vol += area * h * stride
             used += 1
+        elif zmin is not None and build[2] > 0:
+            # 射线打空 → 支撑从基板（零件最低处）长起
+            h = cz - zmin
+            if h > 1e-6:
+                vol += area * h * stride
+                used += 1
     return vol, used
 
 

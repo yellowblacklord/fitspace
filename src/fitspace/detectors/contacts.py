@@ -67,19 +67,34 @@ def assembly_contacts(shape, params: dict) -> list[Feature]:
         fa = _plane_faces(solids[i])
         for j in range(i + 1, len(solids)):
             fb = _plane_faces(solids[j])
-            contacts = 0
-            for (_f1, n1, b1) in fa:
+            groups = set()
+            plane_cache = {}
+            for (f1, n1, b1) in fa:
                 for (f2, n2, b2) in fb:
                     if sum(n1[k] * n2[k] for k in range(3)) > -0.98:
                         continue                     # 法向不相反
                     if not _bbox_overlap(b1, b2):
                         continue
                     try:
-                        d = BRepExtrema_DistShapeShape(_f1, f2).Value()
+                        d = BRepExtrema_DistShapeShape(f1, f2).Value()
                     except Exception:
                         continue
-                    if d <= tol:
-                        contacts += 1
+                    if d > tol:
+                        continue
+                    # 同一平面上的碎片接触算一组（孔把大片面切碎时不重复计数）
+                    if id(f1) not in plane_cache:
+                        try:
+                            pl = BRepAdaptor_Surface(f1).Plane()
+                            ax = pl.Axis()
+                            n = ax.Direction()
+                            p0 = ax.Location()
+                            dd = n.X() * p0.X() + n.Y() * p0.Y() + n.Z() * p0.Z()
+                            plane_cache[id(f1)] = (round(n.X(), 2), round(n.Y(), 2),
+                                                   round(n.Z(), 2), round(dd, 1))
+                        except Exception:
+                            plane_cache[id(f1)] = (id(f1),)
+                    groups.add(plane_cache[id(f1)])
+            contacts = len(groups)
             if contacts:
                 out.append(Feature(type="contact_pair", id=f"contact_{i}_{j}",
                                    measurements={"solid_a": i, "solid_b": j,

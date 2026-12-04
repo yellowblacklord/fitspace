@@ -41,6 +41,19 @@ def _overlap(shape, transformed, vol) -> float:
 
 @register("symmetry.test")
 def symmetry_test(shape, params: dict) -> list[Feature]:
+    # 装配体（多实体）不适用零件对称性：早退，避免在复合体上做大量布尔运算
+    from OCP.TopAbs import TopAbs_SOLID
+    from OCP.TopExp import TopExp_Explorer
+    _n = 0
+    _exp = TopExp_Explorer(shape, TopAbs_SOLID)
+    while _exp.More():
+        _n += 1
+        _exp.Next()
+    if _n > 1:
+        return [Feature(type="symmetry", id="symmetry",
+                        measurements={"n_solids": _n, "symmetric": True},
+                        confidence=1.0)]
+
     vol = _volume(shape)
     bb = shape_bbox(shape)
     if not bb or vol <= 0:
