@@ -36,14 +36,24 @@
     "名义装配求解结果",
     "灵敏度矩阵来源"
   ],
-  "samples": null,
+  "samples": {
+    "violating": "samples/TOL-307/bad.json",
+    "passing": "samples/TOL-307/ok.json"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "supersedes": null,
   "needs_review": "缺正反样例，未达上线门禁",
   "aspect": "tolerance",
   "aspect_name": "公差分析",
   "scope": {
     "process": "tolerance"
+  },
+  "detector": {
+    "name": "tolerance.chain",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "dependent_links"
   }
 }

@@ -1,0 +1,34 @@
+{
+  "chain_id": "tol-305-ok",
+  "mode": "analysis",
+  "TASM": {
+    "value": 0.2
+  },
+  "components": [
+    {
+      "id": "A",
+      "nominal": 40.0,
+      "tol": 0.1,
+      "sign": 1
+    },
+    {
+      "id": "B",
+      "nominal": 12.0,
+      "tol": 0.05,
+      "sign": 1
+    },
+    {
+      "id": "C",
+      "nominal": 25.0,
+      "tol": 0.08,
+      "sign": -1
+    }
+  ],
+  "model": "wc",
+  "process_drift": true,
+  "mean_shift": {
+    "A": 0.02,
+    "B": 0.0,
+    "C": 0.0
+  }
+}

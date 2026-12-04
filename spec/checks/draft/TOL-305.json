@@ -34,14 +34,24 @@
     "含 mi 的累积式",
     "六西格玛模型的 Cpi 与 mi"
   ],
-  "samples": null,
+  "samples": {
+    "violating": "samples/TOL-305/bad.json",
+    "passing": "samples/TOL-305/ok.json"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "supersedes": null,
   "needs_review": "缺正反样例，未达上线门禁",
   "aspect": "tolerance",
   "aspect_name": "公差分析",
   "scope": {
     "process": "tolerance"
+  },
+  "detector": {
+    "name": "tolerance.chain",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "mean_shift_declared"
   }
 }

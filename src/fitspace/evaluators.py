@@ -448,6 +448,236 @@ def rss_correction(features: list[Feature], rule: dict, ctx: dict) -> list[Findi
     return out
 
 
+@evaluator("dependent_links")
+def dependent_links(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-307：装配小运动学调整必须作为依赖变量求解。"""
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "tol_chain":
+            continue
+        m = f.measurements
+        ka = m.get("kinematic_adjustment") or {}
+        if m.get("error") or not ka.get("present") or ka.get("modeled_as_dependent"):
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"链 {m.get('chain_id')} 存在装配小运动学调整，但未作为依赖变量求解；"
+                     f"按独立环处理会高估累积"),
+            measured={"kinematic_adjustment": ka},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location={}, evidence={"source": rule.get("source", {}),
+                                    "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("linearized_validity")
+def linearized_validity(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-308：线性化只在小变异附近成立。"""
+    limit = float(ctx.get("max_variation_ratio", 0.1))
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "tol_chain":
+            continue
+        m = f.measurements
+        if m.get("error") or not m.get("linearized"):
+            continue
+        r = m.get("variation_ratio")
+        if r is None or float(r) <= limit:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"链 {m.get('chain_id')} 的变异比 {r} 超过线性化上限 {limit}；"
+                     f"应改用非线性或 Monte Carlo"),
+            measured={"variation_ratio": r, "limit": limit},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location={}, evidence={"source": rule.get("source", {}),
+                                    "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("nonlinear_extremes")
+def nonlinear_extremes(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-310：非线性装配函数必须在极值处求解。"""
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "tol_chain":
+            continue
+        m = f.measurements
+        if m.get("error") or not m.get("nonlinear_function") or m.get("extremes_solved"):
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"链 {m.get('chain_id')} 是非线性装配函数，但未在公差极值处求解；"
+                     f"极值可能不对称，线性叠加会失真"),
+            measured={"nonlinear_function": True, "extremes_solved": False},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location={}, evidence={"source": rule.get("source", {}),
+                                    "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("form_in_chain")
+def form_in_chain(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-306：形位公差必须进链；MMC 不能宣称统计合格率。"""
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "tol_chain":
+            continue
+        m = f.measurements
+        if m.get("error"):
+            continue
+        if m.get("form_tolerances") and not m.get("form_included"):
+            out.append(Finding(
+                rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+                message=(f"链 {m.get('chain_id')} 声明了形位公差却未计入累积模型；"
+                         f"形位偏差与尺寸公差一样传播"),
+                measured={"form_tolerances": m.get("form_tolerances")},
+                threshold={"rule_text": rule["verdict"]["fail_if"]},
+                location={}, evidence={"source": rule.get("source", {}),
+                                        "counterexample": rule.get("counterexample")},
+            ))
+        elif m.get("mmc") is True and m.get("claim_yield"):
+            out.append(Finding(
+                rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+                message=(f"链 {m.get('chain_id')} 用 MMC 边界法结果宣称统计合格率 "
+                         f"{m.get('claim_yield')}；MMC 本质是 WC 口径"),
+                measured={"mmc": True, "claim_yield": m.get("claim_yield")},
+                threshold={"rule_text": rule["verdict"]["fail_if"]},
+                location={}, evidence={"source": rule.get("source", {}),
+                                        "counterexample": rule.get("counterexample")},
+            ))
+    return out
+
+
+@evaluator("flatness_angle")
+def flatness_angle(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-309：平面度必须转成转角 arctan(t/h)，不能按 0 处理。"""
+    import math as _m
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "tol_chain":
+            continue
+        m = f.measurements
+        if m.get("error"):
+            continue
+        fl = m.get("flatness")
+        if not fl:
+            continue
+        t, h = fl.get("t"), fl.get("h")
+        if not m.get("flatness_angle_converted"):
+            out.append(Finding(
+                rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+                message=(f"链 {m.get('chain_id')} 的平面度 {t}mm 未转换为转角变异 "
+                         f"arctan(t/h)（h={h}）"),
+                measured={"flatness_t": t, "contact_h": h},
+                threshold={"rule_text": rule["verdict"]["fail_if"]},
+                location={}, evidence={"source": rule.get("source", {}),
+                                        "counterexample": rule.get("counterexample")},
+            ))
+        elif t and h:
+            need = _m.degrees(_m.atan(float(t) / float(h)))
+            got = fl.get("angle_deg")
+            if got is not None and abs(float(got) - need) > 0.05:
+                out.append(Finding(
+                    rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+                    message=(f"链 {m.get('chain_id')} 的平面度转角算错：{got}° vs "
+                             f"arctan({t}/{h})={need:.3f}°"),
+                    measured={"given_deg": got, "expected_deg": round(need, 3)},
+                    threshold={"rule_text": rule["verdict"]["fail_if"]},
+                    location={}, evidence={"source": rule.get("source", {}),
+                                            "counterexample": rule.get("counterexample")},
+                ))
+    return out
+
+
+@evaluator("tol_mode")
+def tol_mode(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-301：先分清分配还是分析；分配结果必须回代校验。"""
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "tol_chain":
+            continue
+        m = f.measurements
+        if m.get("error"):
+            continue
+        mode = m.get("mode")
+        if mode not in ("allocation", "analysis"):
+            out.append(Finding(
+                rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+                message=(f"链 {m.get('chain_id')} 未声明是分配还是分析（mode={mode}）；"
+                         f"两种任务不能混谈"),
+                measured={"mode": mode},
+                threshold={"rule_text": rule["verdict"]["fail_if"]},
+                location={},
+                evidence={"source": rule.get("source", {}),
+                          "counterexample": rule.get("counterexample")},
+            ))
+        elif mode == "allocation" and not m.get("back_substitution"):
+            out.append(Finding(
+                rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+                message=(f"链 {m.get('chain_id')} 是分配任务，但分配结果未回代与 TASM 比较"),
+                measured={"mode": mode},
+                threshold={"rule_text": rule["verdict"]["fail_if"]},
+                location={},
+                evidence={"source": rule.get("source", {}),
+                          "counterexample": rule.get("counterexample")},
+            ))
+    return out
+
+
+@evaluator("mean_shift_declared")
+def mean_shift_declared(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-305：工序有单向漂移时 mi 必须显式给定。"""
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "tol_chain":
+            continue
+        m = f.measurements
+        if m.get("error") or not m.get("process_drift"):
+            continue
+        if m.get("mean_shift"):
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"链 {m.get('chain_id')} 声明了工序漂移，但未给均值漂移 mi；"
+                     f"结果只能落在 WC 与 RSS 之间，不能按对称正态下结论"),
+            measured={"process_drift": True, "mean_shift": None},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("flexible_rigid")
+def flexible_rigid(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-311：柔性/薄壁件不能用刚体公差模型判定。"""
+    RIGID = {"wc", "rss", "rss_corrected"}
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "tol_chain":
+            continue
+        m = f.measurements
+        if m.get("error") or not m.get("flexible"):
+            continue
+        if m.get("model") in RIGID and not m.get("assembly_stress_checked"):
+            out.append(Finding(
+                rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+                message=(f"链 {m.get('chain_id')} 是可变形薄壁件，却只用刚体模型 {m.get('model')} "
+                         f"下结论；未评估装配应力/连接过载"),
+                measured={"flexible": True, "model": m.get("model")},
+                threshold={"rule_text": rule["verdict"]["fail_if"]},
+                location={},
+                evidence={"source": rule.get("source", {}),
+                          "counterexample": rule.get("counterexample")},
+            ))
+    return out
+
+
 @evaluator("keepout_violation")
 def keepout_violation(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """DFM-004：零件侵入显式声明的禁入区。"""

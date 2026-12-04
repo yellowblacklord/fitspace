@@ -1,5 +1,6 @@
 {
-  "chain_id": "tol302-bad",
+  "chain_id": "tol-302-bad",
+  "mode": "analysis",
   "TASM": {
     "value": 0.2
   },

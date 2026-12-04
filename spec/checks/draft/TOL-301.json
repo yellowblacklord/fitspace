@@ -37,14 +37,24 @@
     "贡献尺寸清单",
     "分配后回代求和结果"
   ],
-  "samples": null,
+  "samples": {
+    "violating": "samples/TOL-301/bad.json",
+    "passing": "samples/TOL-301/ok.json"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "supersedes": null,
   "needs_review": "缺正反样例，未达上线门禁",
   "aspect": "tolerance",
   "aspect_name": "公差分析",
   "scope": {
     "process": "tolerance"
+  },
+  "detector": {
+    "name": "tolerance.chain",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "tol_mode"
   }
 }
