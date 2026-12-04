@@ -37,7 +37,11 @@ def bbox_dimensions(shape: TopoDS_Shape, params: dict) -> list[Feature]:
     feats = classify_faces(shape, {})
     surf = [f for f in feats if f.type == "faces.summary"][0].measurements["by_surface"]
     is_cylinder = surf.get("cylinder", 0) == 1 and surf.get("plane", 0) == 2 \
-        and abs(dx - dy) < 1e-2 and dz > dx
+        and abs(dx - dy) <= 0.05 * max(dx, dy, 1e-9) and dz > dx
+    # 带回转面横孔/铣扁后圆柱面不止一个：仍按“横截面近圆 + 细长”认定轴件
+    if not is_cylinder and surf.get("cylinder", 0) >= 1 \
+            and abs(dx - dy) <= 0.05 * max(dx, dy, 1e-9) and dz >= 2.8 * max(dx, dy):
+        is_cylinder = True
     if is_cylinder:
         thickness = dx / 2.0
 

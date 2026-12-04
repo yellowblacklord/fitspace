@@ -1,0 +1,8 @@
+{
+ "process": "assembly",
+ "assembly_axis": [
+  0,
+  0,
+  1
+ ]
+}

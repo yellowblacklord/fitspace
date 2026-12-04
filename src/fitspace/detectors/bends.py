@@ -39,6 +39,107 @@ def _edge_key(e):
         return None
 
 
+@register("bend.radius")
+def bend_radius(shape, params: dict) -> list[Feature]:
+    """折弯面 + 板厚（材料折弯半径下限需要 T）。"""
+    from .walls import wall_thickness
+    out = detect_bends(shape, params)
+    t = params.get("thickness_mm")
+    if t is None:
+        wf = wall_thickness(shape, {})
+        if wf and wf[0].confidence > 0:
+            mm = wf[0].measurements
+            t = mm.get("p05_mm") or mm.get("median_mm")
+    out.append(Feature(type="bend_context", id="bend_context",
+                       measurements={"thickness_mm": round(float(t), 3) if t else None},
+                       confidence=0.9 if t else 0.0))
+    return out
+
+
+@register("bend.height")
+def bend_height(shape, params: dict) -> list[Feature]:
+    """每个折弯相邻平直翻边的高度 H（从折弯轴线到翻边最远点的距离 − R）。"""
+    from .topo import face_bbox
+    from .walls import wall_thickness
+
+    bends = detect_bends(shape, params)
+    faces = _faces_in_order(shape)
+    ecast = (getattr(TopoDS, "Edge_s", None) or TopoDS.Edge)
+    emap: dict[tuple, list[int]] = {}
+    for i, f in enumerate(faces):
+        exp = TopExp_Explorer(f, TopAbs_EDGE)
+        while exp.More():
+            k = _edge_key(ecast(exp.Current()))
+            if k:
+                emap.setdefault(k, []).append(i)
+            exp.Next()
+
+    def adjacent(fi):
+        out = set()
+        exp = TopExp_Explorer(faces[fi], TopAbs_EDGE)
+        while exp.More():
+            k = _edge_key(ecast(exp.Current()))
+            if k:
+                out |= {j for j in emap.get(k, []) if j != fi}
+            exp.Next()
+        return out
+
+    out: list[Feature] = []
+    for b in bends:
+        if b.type != "bend":
+            continue
+        m = b.measurements
+        r = float(m["radius_mm"])
+        d = m.get("axis_dir") or [0, 0, 1]
+        p0 = m.get("axis_point") or [0, 0, 0]
+        fi = b.source_faces[0] if b.source_faces else None
+        if fi is None:
+            continue
+        for j in adjacent(fi):
+            try:
+                s = BRepAdaptor_Surface(faces[j])
+            except Exception:
+                continue
+            if s.GetType() != GeomAbs_Plane:
+                continue
+            # 只把法向垂直于折弯轴的面当作翻边（端面法向平行于轴，排除）
+            nrm = s.Plane().Axis().Direction()
+            nv = [nrm.X(), nrm.Y(), nrm.Z()]
+            dot = abs(sum(nv[k] * d[k] for k in range(3)))
+            if dot > 0.15:
+                continue
+            bb = face_bbox(faces[j])
+            if not bb:
+                continue
+            corners = [(bb[0], bb[1], bb[2]), (bb[3], bb[4], bb[5]),
+                       (bb[0], bb[1], bb[5]), (bb[3], bb[4], bb[2]),
+                       (bb[0], bb[4], bb[2]), (bb[3], bb[1], bb[5]),
+                       (bb[0], bb[4], bb[5]), (bb[3], bb[1], bb[2])]
+            # 翻边方向 w = n × axis（面内、垂直于折弯轴）
+            w = [nv[1] * d[2] - nv[2] * d[1],
+                 nv[2] * d[0] - nv[0] * d[2],
+                 nv[0] * d[1] - nv[1] * d[0]]
+            wn = math.sqrt(sum(x * x for x in w)) or 1.0
+            w = [x / wn for x in w]
+            proj = [sum(c[k] * w[k] for k in range(3)) for c in corners]
+            h = max(proj) - min(proj)
+            out.append(Feature(type="bend_flange", id=f"flange_{len(out)}",
+                               source_faces=[fi, j],
+                               measurements={"bend": b.id, "radius_mm": round(r, 3),
+                                             "height_mm": round(h, 2)},
+                               confidence=0.8))
+
+    t = None
+    wf = wall_thickness(shape, {})
+    if wf and wf[0].confidence > 0:
+        mm = wf[0].measurements
+        t = mm.get("p05_mm") or mm.get("median_mm")
+    out.append(Feature(type="bend_context", id="bend_context",
+                       measurements={"thickness_mm": round(float(t), 3) if t else None},
+                       confidence=0.9 if t else 0.0))
+    return out
+
+
 @register("bend.detect")
 def detect_bends(shape, params: dict) -> list[Feature]:
     faces = _faces_in_order(shape)

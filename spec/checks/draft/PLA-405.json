@@ -38,17 +38,28 @@
     "熔料流动方向与困气位置"
   ],
   "detector": {
-    "name": "unknown",
+    "name": "fillet.kind",
     "params": {}
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/PLA-405/bad.step",
+    "passing": "samples/PLA-405/ok.step"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
-  "supersedes": null,
-  "needs_review": "缺正反样例，未达上线门禁",
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
   "aspect": "injection",
   "aspect_name": "注塑件设计",
   "scope": {
     "process": "injection"
+  },
+  "evaluator": {
+    "id": "corner_fillet"
+  },
+  "thresholds": {
+    "default": {
+      "min_fillet_ratio": 0.3,
+      "max_outer_fillet_ratio": 2.0
+    }
   }
 }

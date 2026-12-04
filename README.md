@@ -36,13 +36,13 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 
 | 模块 | 状态 |
 |---|---|
-| 规则库 | **46 条**（DFM 15 / DFA 10 / PLA 6 / SHM 4 / TOL 11），按 6 个方面组织，含 `scope.process` |
+| 规则库 | **53 条**（DFM 15 / DFA 10 / PLA 6 / SHM 4 / TOL 11 / AM 4 / ASM 3），按 **7 个方面**组织，含 `scope.process` |
 | 规则格式 | v1（含 severity/detector/samples 等 8 个新字段） |
-| 检测器 | **15 个实现**：faces.classify、hole.detect、dims.bbox、fillet.radius_set、boundary.distance、hole.opening、clearance.tool_access、chamfer.lead_in、wall.thickness、draft.angle、bend.detect、hole.to_bend、hole.spacing、shaft.slender、visibility.undercut |
-| 正反样例 | **13 组**（每条可执行规则一对 bad/ok） |
+| 检测器 | **32 个实现**：faces.classify、hole.detect、dims.bbox、fillet.radius_set、boundary.distance、hole.opening、clearance.tool_access、chamfer.lead_in、wall.thickness、draft.angle、bend.detect、hole.to_bend、hole.spacing、shaft.slender、visibility.undercut、overhang.angle、cavity.detect、assembly.interference、motion.interference、assembly.extractability、bend.radius、bend.height、fillet.kind、boss.detect、symmetry.test、edge.sharp、hole.crossing、assembly.contacts、shaft.crossholes、shaft.step_undercut、assembly.sequence、keepout.check |
+| 正反样例 | **38 组**（每条可执行规则一对 bad/ok） |
 | 公差引擎 | L0 算术 + L1 分配**已跑通**（WC/RSS/修正/MC/最小成本分配） |
 | STEP 探针 | 已跑通（OCP 读 B-rep、零件数、接触对、面类型） |
-| 管线 | S0–S3 + S7 **已可整包运行**（`scripts/fitspace_check.py`）：13 条规则、6 个方面 |
+| 管线 | S0–S3 + S7 **已可整包运行**（`scripts/fitspace_check.py`）：38 条规则、7 个方面 |
 | 知识库 | 4 本书已抽文本（Boothroyd/Chase×2/Meyer）；钟元 OCR 完成（324 页） |
 | 真实零件 | **NIST AM Bench 3 件**（公共领域）验证：暴露工艺错配误报 → 已加 `requires` 闸与「未验证」章节 |
 | 产品壳 | 无 CLI、无 MCP |
@@ -111,12 +111,13 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 
 | aspect | 名称 | 规则数 | 可执行 |
 |---|---|---:|---:|
-| `general` | 通用结构（壁厚/配合/越界/应力） | 4 | 1 |
-| `cnc` | 机加工工艺性 | 11 | 8 |
-| `injection` | 注塑件设计 | 6 | 1 |
-| `sheetmetal` | 钣金件设计 | 4 | 2 |
-| `assembly` | 装配设计 | 10 | 3 |
+| `general` | 通用结构（壁厚/配合/越界/应力） | 4 | 4 |
+| `cnc` | 机加工工艺性 | 11 | 10 |
+| `injection` | 注塑件设计 | 6 | 6 |
+| `sheetmetal` | 钣金件设计 | 4 | 4 |
+| `assembly` | 装配设计（干涉/运动/装入性） | 13 | 7 |
 | `tolerance` | 公差分析（等尺寸链输入） | 11 | 0 |
+| `am` | 增材制造（悬垂/壁厚/孔径/排粉） | 4 | 4 |
 
 > 旧的 `packs.json` 保留兼容，新代码只读 `aspects.json`。
 
@@ -326,6 +327,8 @@ cd fitspace
 
 # 整包检查（按「方面」运行，默认 general）
 python scripts\fitspace_check.py part.step --aspects cnc --out out\check
+python scripts\fitspace_check.py part.step --aspects cnc --profile spec\profiles\cnc-steel.json
+python scripts\fitspace_check.py part.step --aspects injection --profile spec\profiles\injection-pc.json
 python scripts\fitspace_check.py part.step --suggest          # 工艺推断建议
 python scripts\fitspace_check.py part.step --aspects auto      # 用推断结果
 python scripts\fitspace_check.py part.step --aspects cnc --ctx "{\"process\":\"cnc\"}"

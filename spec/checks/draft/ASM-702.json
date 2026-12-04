@@ -1,0 +1,57 @@
+{
+  "id": "ASM-702",
+  "title": "运动干涉（旋转/直线扫掠与其余零件碰撞）",
+  "category": "assembly",
+  "applies_to": "moving_assembly",
+  "evidence_required": [
+    "运动件",
+    "关节类型与轴",
+    "行程范围（度或毫米）",
+    "碰撞姿态与重叠体积"
+  ],
+  "predicate": "按声明的关节类型（revolute/prismatic）与行程离散采样；任一姿态下运动件与其余零件的交集体积 >0.5mm³ → 干涉",
+  "verdict": {
+    "fail_if": "行程内存在碰撞姿态（重叠体积超过阈值）",
+    "pass_if": "行程内所有姿态均无重叠；或已声明碰撞为弹性接触/有意干涉配合",
+    "na_if": "未声明运动参数（motion）；或装配体只有一个实体"
+  },
+  "counterexample": "翻转盖在 45° 处撞到旁边的凸台：静态装配检查完全看不出来，装好一翻就卡住，只能现场削件或改铰链位置。",
+  "source": {
+    "type": "expert",
+    "title": "运动包络干涉检查（机构设计通用要求）",
+    "url": "",
+    "note": "离散采样，步数越多越接近连续；间隙小于步进带来的误差需用容差覆盖"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "assembly",
+  "severity": "blocker",
+  "evidence_spec": [
+    "运动件",
+    "关节轴",
+    "行程范围",
+    "碰撞姿态"
+  ],
+  "detector": {
+    "name": "motion.interference",
+    "params": {}
+  },
+  "detector_ctx": [
+    "motion"
+  ],
+  "evaluator": {
+    "id": "motion_interference"
+  },
+  "samples": {
+    "violating": "samples/ASM-702/bad.step",
+    "passing": "samples/ASM-702/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  }
+}

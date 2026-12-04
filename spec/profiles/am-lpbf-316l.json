@@ -1,0 +1,15 @@
+{
+  "profile_id": "am-lpbf-316l",
+  "process": "am",
+  "material": "ss316l",
+  "build_dir": [
+    0,
+    0,
+    1
+  ],
+  "batch": "prototype",
+  "environment": [
+    "lab"
+  ],
+  "notes": "LPBF 不锈钢打印件；壁厚/孔径阈值取 AM-602/603 的默认值"
+}

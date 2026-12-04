@@ -37,6 +37,9 @@ def main():
     bad = 0
     for r in rules:
         rid = r["id"]
+        # 按规则声明的 scope 传工艺上下文，否则阈值会走默认值
+        proc = (r.get("scope") or {}).get("process") or r.get("aspect")
+        ctx = json.dumps({"process": proc} if proc else {})
         for kind, expect in (("violating", "1"), ("passing", "0")):
             p = r["samples"].get(kind)
             if not p:
@@ -47,7 +50,7 @@ def main():
                 bad += 1
                 continue
             cmd = [sys.executable, os.path.join(ROOT, "scripts", "check_rule.py"),
-                   "--rule", rid, "--step", step, "--expect", expect]
+                   "--rule", rid, "--step", step, "--expect", expect, "--ctx", ctx]
             r2 = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
             ok = r2.returncode == 0
             print(f"{'PASS' if ok else 'FAIL'} {rid:10} {kind:10} expect={expect}")

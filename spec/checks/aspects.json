@@ -89,12 +89,18 @@
         "DFA-207",
         "DFA-208",
         "DFA-209",
-        "DFA-210"
+        "DFA-210",
+        "ASM-701",
+        "ASM-702",
+        "ASM-703"
       ],
       "required_detectors": [
         "dims.bbox",
         "chamfer.lead_in",
-        "clearance.tool_access"
+        "clearance.tool_access",
+        "assembly.interference",
+        "motion.interference",
+        "assembly.extractability"
       ]
     },
     {
@@ -116,6 +122,23 @@
       ],
       "required_detectors": [
         "tolerance.chain_model"
+      ]
+    },
+    {
+      "id": "am",
+      "name": "增材制造",
+      "description": "悬垂、最小壁厚、最小孔径、支撑需求",
+      "rules": [
+        "AM-601",
+        "AM-602",
+        "AM-603",
+        "AM-604"
+      ],
+      "required_detectors": [
+        "overhang.angle",
+        "wall.thickness",
+        "hole.detect",
+        "cavity.detect"
       ]
     }
   ]

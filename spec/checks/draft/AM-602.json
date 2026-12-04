@@ -1,0 +1,36 @@
+{
+  "id": "AM-602",
+  "title": "最小壁厚低于增材制造工艺下限",
+  "category": "manufacturability",
+  "applies_to": "thin_wall_region",
+  "evidence_required": ["局部壁厚采样", "材料与工艺", "工艺最小壁厚"],
+  "predicate": "局部壁厚（5% 分位）≥ 该工艺最小壁厚（LPBF 默认 0.4mm）",
+  "verdict": {
+    "fail_if": "存在局部壁厚小于工艺下限的区域（打印时熔不透或变形）",
+    "pass_if": "全部壁厚 ≥ 工艺下限，或已声明后续机加工余量",
+    "na_if": "未声明工艺/材料；或该区域为后加工面"
+  },
+  "counterexample": "0.3mm 薄壁 LPBF 打印：单层能量不足，壁面出现未熔合与孔洞，拆支撑时直接碎裂；改为 0.8mm 后正常。",
+  "source": {
+    "type": "expert",
+    "title": "LPBF 最小壁厚经验值（~0.4mm）",
+    "url": "",
+    "note": "随材料与设备变化；未核对具体标准条文，仅作提示"
+  },
+  "confidence": "low",
+  "automatable": "full",
+  "process": "AM",
+  "severity": "major",
+  "evidence_spec": ["壁厚分位值", "工艺下限", "采样数"],
+  "detector": {"name": "wall.thickness", "params": {}},
+  "evaluator": {"id": "min_wall_thickness"},
+  "requires": ["process"],
+  "thresholds": {"am": {"min_wall_mm": 0.4, "note": "LPBF 经验下限"}},
+  "samples": {"violating": "samples/AM-602/bad.step", "passing": "samples/AM-602/ok.step"},
+  "precision_target": 0.9,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "am",
+  "aspect_name": "增材制造",
+  "scope": {"process": "am"}
+}

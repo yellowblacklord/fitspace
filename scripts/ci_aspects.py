@@ -29,6 +29,7 @@ CTX = {
     "sheetmetal": '{"process":"sheetmetal"}',
     "assembly": '{"process":"assembly"}',
     "tolerance": '{"process":"tolerance"}',
+    "am": '{"process":"am"}',
 }
 
 

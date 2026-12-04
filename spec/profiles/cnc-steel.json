@@ -1,0 +1,9 @@
+{
+  "profile_id": "cnc-steel-small-batch",
+  "process": "cnc",
+  "material": "steel_1045",
+  "batch": "small",
+  "appearance": "hidden",
+  "environment": ["indoor"],
+  "notes": "机加工钢件，小批量，非外观件"
+}

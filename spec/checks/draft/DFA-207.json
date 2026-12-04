@@ -36,17 +36,34 @@
     "是否需 holding down"
   ],
   "detector": {
-    "name": "unknown",
-    "params": {}
+    "name": "assembly.sequence",
+    "params": {
+      "assembly_order": [
+        0,
+        1
+      ]
+    }
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/DFA-207/bad.step",
+    "passing": "samples/DFA-207/ok.step"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "supersedes": null,
   "needs_review": "缺正反样例，未达上线门禁",
   "aspect": "assembly",
   "aspect_name": "装配设计",
   "scope": {
     "process": "assembly"
-  }
+  },
+  "detector_ctx": [
+    "assembly_order"
+  ],
+  "evaluator": {
+    "id": "fixture_before_release"
+  },
+  "requires": [
+    "assembly_order"
+  ]
 }

@@ -38,17 +38,32 @@
     "是否外观件/承力件"
   ],
   "detector": {
-    "name": "unknown",
+    "name": "wall.thickness",
     "params": {}
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/PLA-402/bad.step",
+    "passing": "samples/PLA-402/ok.step"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
-  "supersedes": null,
-  "needs_review": "缺正反样例，未达上线门禁",
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
   "aspect": "injection",
   "aspect_name": "注塑件设计",
   "scope": {
     "process": "injection"
+  },
+  "evaluator": {
+    "id": "wall_range"
+  },
+  "requires": [
+    "process",
+    "material"
+  ],
+  "thresholds": {
+    "injection": {
+      "min_wall_mm": 1.2,
+      "max_wall_mm": 4.5
+    }
   }
 }

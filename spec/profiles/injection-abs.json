@@ -1,0 +1,11 @@
+{
+  "profile_id": "injection-abs",
+  "process": "injection",
+  "material": "abs",
+  "batch": "mass",
+  "appearance": "visible",
+  "environment": [
+    "indoor"
+  ],
+  "notes": "注塑 ABS 外观件"
+}

@@ -1,0 +1,124 @@
+{
+  "version": "0.1",
+  "note": "材料 → 工艺阈值。数值是行业经验值，未逐条核对标准；每条带 source 字段说明来源。",
+  "materials": [
+    {
+      "id": "abs",
+      "name": "ABS",
+      "processes": [
+        "injection"
+      ],
+      "min_wall_mm": {
+        "injection": 1.2
+      },
+      "source": "钟元《面向制造和装配》表3-7（OCR，待核对）；上限为 OCR 推定，待核对",
+      "max_wall_mm": {
+        "injection": 4.5
+      }
+    },
+    {
+      "id": "pc",
+      "name": "PC",
+      "processes": [
+        "injection"
+      ],
+      "min_wall_mm": {
+        "injection": 1.5
+      },
+      "source": "同上；上限为 OCR 推定，待核对",
+      "max_wall_mm": {
+        "injection": 5.0
+      }
+    },
+    {
+      "id": "pp",
+      "name": "PP",
+      "processes": [
+        "injection"
+      ],
+      "min_wall_mm": {
+        "injection": 0.9
+      },
+      "source": "同上；上限为 OCR 推定，待核对",
+      "max_wall_mm": {
+        "injection": 3.5
+      }
+    },
+    {
+      "id": "al_6061",
+      "name": "6061-T6",
+      "processes": [
+        "cnc"
+      ],
+      "min_wall_mm": {
+        "cnc": 0.8
+      },
+      "source": "机加工经验值"
+    },
+    {
+      "id": "steel_1045",
+      "name": "45 钢",
+      "processes": [
+        "cnc"
+      ],
+      "min_wall_mm": {
+        "cnc": 1.0
+      },
+      "source": "机加工经验值"
+    },
+    {
+      "id": "ss304",
+      "name": "304 不锈钢",
+      "processes": [
+        "cnc",
+        "sheetmetal"
+      ],
+      "min_wall_mm": {
+        "cnc": 1.0
+      },
+      "min_bend_radius_ratio": {
+        "sheetmetal": 1.0
+      },
+      "source": "折弯半径经验值（不锈钢取 1T）"
+    },
+    {
+      "id": "al_5052",
+      "name": "5052 铝板",
+      "processes": [
+        "sheetmetal"
+      ],
+      "min_bend_radius_ratio": {
+        "sheetmetal": 0.5
+      },
+      "source": "折弯半径经验值"
+    },
+    {
+      "id": "ss316l",
+      "name": "316L",
+      "processes": [
+        "am"
+      ],
+      "min_wall_mm": {
+        "am": 0.4
+      },
+      "min_hole_mm": {
+        "am": 0.5
+      },
+      "source": "LPBF 经验值"
+    },
+    {
+      "id": "ti64",
+      "name": "Ti-6Al-4V",
+      "processes": [
+        "am"
+      ],
+      "min_wall_mm": {
+        "am": 0.5
+      },
+      "min_hole_mm": {
+        "am": 0.6
+      },
+      "source": "LPBF 经验值（钛合金取更保守值）"
+    }
+  ]
+}

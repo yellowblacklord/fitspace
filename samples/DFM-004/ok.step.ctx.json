@@ -1,0 +1,11 @@
+{
+ "process": "general",
+ "keepout_box": [
+  40,
+  40,
+  5,
+  60,
+  60,
+  35
+ ]
+}

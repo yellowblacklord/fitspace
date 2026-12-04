@@ -1,0 +1,25 @@
+{
+ "motion": {
+  "part_center": [
+   45,
+   20,
+   11
+  ],
+  "type": "revolute",
+  "axis_point": [
+   20,
+   20,
+   0
+  ],
+  "axis_dir": [
+   0,
+   0,
+   1
+  ],
+  "range_deg": [
+   0,
+   90
+  ],
+  "steps": 19
+ }
+}

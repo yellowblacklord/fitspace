@@ -1,0 +1,34 @@
+{
+  "id": "AM-601",
+  "title": "悬垂面超过自支撑角（增材制造需支撑）",
+  "category": "manufacturability",
+  "applies_to": "overhang_face",
+  "evidence_required": ["悬垂面清单", "面法向与构建方向夹角", "悬垂总面积", "是否声明支撑或改朝向"],
+  "predicate": "面法向与构建方向夹角 > 45°（即 n·build < -0.707）且面积 ≥ 20mm² → 需支撑；贴在基板上的底面不算",
+  "verdict": {
+    "fail_if": "存在超过自支撑角的悬垂面且总面积 ≥20mm²，未声明支撑方案或未改朝向",
+    "pass_if": "所有面 ≤45°；或已声明支撑/已调整零件朝向",
+    "na_if": "该面贴在构建平台上（底面），或该工艺本身需要大量支撑（如 SLA）"
+  },
+  "counterexample": "一个水平悬臂（朝下面积 300mm²）直接打印：支撑密集，拆除后下表面粗糙且零件翘曲；改朝向 45° 后可自支撑。",
+  "source": {
+    "type": "expert",
+    "title": "LPBF 自支撑角经验准则（45°）",
+    "url": "",
+    "note": "行业通用经验值；随材料、层厚、激光参数变化，未核对具体标准条文"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "AM",
+  "severity": "minor",
+  "evidence_spec": ["悬垂面清单", "夹角", "总面积", "支撑声明"],
+  "detector": {"name": "overhang.angle", "params": {}},
+  "evaluator": {"id": "overhang_support"},
+  "samples": {"violating": "samples/AM-601/bad.step", "passing": "samples/AM-601/ok.step"},
+  "precision_target": 0.9,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "am",
+  "aspect_name": "增材制造",
+  "scope": {"process": "am"}
+}

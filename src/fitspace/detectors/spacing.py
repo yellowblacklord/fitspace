@@ -40,7 +40,7 @@ def hole_spacing(shape, params: dict) -> list[Feature]:
         wf = wall_thickness(shape, {})
         if wf and wf[0].confidence > 0:
             mm = wf[0].measurements
-            t = mm.get("median_mm") or mm.get("p05_mm")
+            t = mm.get("p05_mm") or mm.get("median_mm")
     if not t:
         return feats
 

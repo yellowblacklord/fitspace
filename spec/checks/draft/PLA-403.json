@@ -54,5 +54,11 @@
   "aspect_name": "注塑件设计",
   "scope": {
     "process": "injection"
-  }
+  },
+  "requires": [
+    "pull_dir"
+  ],
+  "detector_ctx": [
+    "pull_dir"
+  ]
 }

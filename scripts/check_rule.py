@@ -57,8 +57,17 @@ def main():
         return 2
 
     shape = read_step(a.step)
-    feats = run_detector(det["name"], shape, det.get("params") or {})
-    ctx = json.loads(a.ctx)
+    # 样例旁若有 <step>.ctx.json，自动作为上下文（例如运动声明）
+    ctx = {}
+    cf = a.step + ".ctx.json"
+    if os.path.exists(cf):
+        ctx.update(json.load(open(cf, encoding="utf-8")))
+    ctx.update(json.loads(a.ctx))
+    dparams = dict(det.get("params") or {})
+    for k in (rule.get("detector_ctx") or []):
+        if k in ctx:
+            dparams[k] = ctx[k]
+    feats = run_detector(det["name"], shape, dparams)
     findings = evaluators.run(ev["id"], feats, rule, ctx)
 
     print(f"规则 {rule['id']} {rule['title']}  [{rule.get('severity')}]")

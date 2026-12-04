@@ -35,14 +35,22 @@
     "cycles"
   ],
   "detector": {
-    "name": "unknown",
-    "params": {}
+    "name": "edge.sharp",
+    "params": {
+      "min_angle_deg": 60
+    }
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/DFM-005/bad.step",
+    "passing": "samples/DFM-005/ok.step"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "supersedes": null,
   "needs_review": "缺正反样例，未达上线门禁",
   "aspect": "general",
-  "aspect_name": "通用结构"
+  "aspect_name": "通用结构",
+  "evaluator": {
+    "id": "sharp_edges"
+  }
 }

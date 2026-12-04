@@ -36,17 +36,35 @@
     "侧向/自下方插入件数"
   ],
   "detector": {
-    "name": "unknown",
-    "params": {}
+    "name": "assembly.extractability",
+    "params": {
+      "insert_dirs": [
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "steps": 8
+    }
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/DFA-206/bad.step",
+    "passing": "samples/DFA-206/ok.step"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "supersedes": null,
   "needs_review": "缺正反样例，未达上线门禁",
   "aspect": "assembly",
   "aspect_name": "装配设计",
   "scope": {
     "process": "assembly"
-  }
+  },
+  "evaluator": {
+    "id": "single_axis_stack"
+  },
+  "requires": [
+    "assembly_axis"
+  ]
 }

@@ -1,0 +1,34 @@
+{
+  "id": "ASM-701",
+  "title": "装配体零件静态干涉（重叠体积）",
+  "category": "assembly",
+  "applies_to": "multi_solid_assembly",
+  "evidence_required": ["零件数", "干涉对", "每对重叠体积", "零件标识"],
+  "predicate": "装配体中任意两个零件的布尔交集体积 > 0.5mm³ → 干涉；零件之间不允许互相侵入",
+  "verdict": {
+    "fail_if": "存在重叠体积大于阈值的零件对（模型层面就已经互相侵入）",
+    "pass_if": "所有零件两两无重叠（接触面距离 ≈ 0 但交集体积为 0）",
+    "na_if": "模型只有一个实体；或装配为爆炸图/示意模型"
+  },
+  "counterexample": "两个零件在模型里重叠 4cm³：出图后没人发现，装配时压不进去，只能现场修配或重做——而这类错误在 STEP 里是可算的。",
+  "source": {
+    "type": "expert",
+    "title": "装配干涉检查（机械设计通用要求）",
+    "url": "",
+    "note": "零件不互相侵入是装配的基本前提；阈值 0.5mm³ 用于过滤数值噪声"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "assembly",
+  "severity": "blocker",
+  "evidence_spec": ["零件数", "干涉对", "重叠体积"],
+  "detector": {"name": "assembly.interference", "params": {"min_volume_mm3": 0.5}},
+  "evaluator": {"id": "interference"},
+  "samples": {"violating": "samples/ASM-701/bad.step", "passing": "samples/ASM-701/ok.step"},
+  "precision_target": 0.99,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {"process": "assembly"}
+}

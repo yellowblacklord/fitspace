@@ -68,10 +68,20 @@ def main():
     ap.add_argument("--suggest", action="store_true", help="只输出工艺推断建议")
     ap.add_argument("--out", default=os.path.join(ROOT, "out", "check"))
     ap.add_argument("--ctx", default="{}")
+    ap.add_argument("--profile", default=None, help="上下文档案 JSON（spec/profiles/*.json）")
     ap.add_argument("--fail-on", choices=["none", "major", "blocker"], default="none")
     a = ap.parse_args()
 
-    ctx = json.loads(a.ctx)
+    ctx = {}
+    if a.profile:
+        p = a.profile if os.path.isabs(a.profile) else os.path.join(ROOT, a.profile)
+        if not os.path.exists(p):
+            raise SystemExit(f"找不到档案 {a.profile}")
+        ctx.update(json.load(open(p, encoding="utf-8")))
+    cf = a.step + ".ctx.json"          # 样例旁的上下文（如运动声明）
+    if os.path.exists(cf):
+        ctx.update(json.load(open(cf, encoding="utf-8")))
+    ctx.update(json.loads(a.ctx))          # 命令行覆盖优先
     names = [x.strip() for x in (a.packs or a.aspects).split(",") if x.strip()]
     shape = read_step(a.step)
     digest = hashlib.sha256(open(a.step, "rb").read()).hexdigest()[:12]
@@ -120,10 +130,16 @@ def main():
                 skipped.append({"rule": rid, "aspect": asp["id"],
                                 "reason": f"缺上下文：{','.join(missing)}"})
                 continue
-            key = det["name"] + "|" + json.dumps(det.get("params") or {}, sort_keys=True)
+            key = det["name"] + "|" + json.dumps(
+                {**(det.get("params") or {}), **{k: ctx[k] for k in (rule.get("detector_ctx") or []) if k in ctx}},
+                sort_keys=True, ensure_ascii=False)
             if key not in cache:
+                dparams = dict(det.get("params") or {})
+                for k in (rule.get("detector_ctx") or []):
+                    if k in ctx:
+                        dparams[k] = ctx[k]
                 try:
-                    cache[key] = run_detector(det["name"], shape, det.get("params") or {})
+                    cache[key] = run_detector(det["name"], shape, dparams)
                 except Exception as e:
                     skipped.append({"rule": rid, "aspect": asp["id"],
                                     "reason": f"检测器异常 {type(e).__name__}"})

@@ -10,6 +10,7 @@ from typing import Callable
 
 from .features import Feature
 from .findings import Finding
+from . import materials
 
 _REGISTRY: dict[str, Callable[[list[Feature], dict, dict], list[Finding]]] = {}
 
@@ -30,6 +31,158 @@ def run(name: str, features: list[Feature], rule: dict, context: dict | None = N
     if fn is None:
         raise KeyError(f"未注册的评估器 {name}")
     return fn(features, rule, context or {})
+
+
+@evaluator("extractability")
+def extractability(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """ASM-703：零件能否沿任一装配方向直接装入。"""
+    blocked = [f for f in features if f.type == "part_extract" and f.measurements.get("blocked")]
+    if not blocked:
+        return []
+    summ = next((f for f in features if f.type == "extract.summary"), None)
+    ndirs = (summ.measurements.get("directions") if summ else None) or 1
+    detail = "、".join(f"#{f.measurements['solid']}" for f in blocked[:6])
+    return [Finding(
+        rule=rule["id"], feature_id="extractability",
+        severity=rule.get("severity", "major"),
+        message=(f"{len(blocked)} 个零件在全部 {ndirs} 个方向上都装不进去：{detail}"
+                 f"；需拆件、改结构或增加工艺开口"),
+        measured={"blocked": len(blocked),
+                  "parts": [f.measurements["solid"] for f in blocked],
+                  "directions": ndirs},
+        threshold={"rule_text": rule["verdict"]["fail_if"]},
+        location={"directions": ndirs},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("motion_interference")
+def motion_interference(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """ASM-702：运动过程中与其余零件碰撞。"""
+    hits = [f for f in features if f.type == "motion_hit"]
+    if not hits:
+        return []
+    worst = max(hits, key=lambda f: f.measurements["overlap_volume_mm3"])
+    total = sum(float(f.measurements["overlap_volume_mm3"]) for f in hits)
+    unit = {"deg": "°", "mm": "mm"}.get(worst.measurements.get("unit"), "")
+    pose = worst.measurements.get("pose")
+    return [Finding(
+        rule=rule["id"], feature_id="motion", severity=rule.get("severity", "blocker"),
+        message=(f"运动过程中发生干涉：最大重叠 {worst.measurements['overlap_volume_mm3']/1000:.2f} cm³"
+                 f"（约 {pose}{unit} 处，零件 {worst.measurements['other_solid']}）；"
+                 f"共 {len(hits)} 个姿态碰撞"),
+        measured={"hits": len(hits), "total_volume_mm3": round(total, 2),
+                  "worst_pose": pose, "worst_unit": worst.measurements.get("unit"),
+                  "worst_volume_mm3": worst.measurements["overlap_volume_mm3"]},
+        threshold={"rule_text": rule["verdict"]["fail_if"]},
+        location={"worst_pose": pose, "unit": worst.measurements.get("unit")},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("interference")
+def interference(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """ASM-701：装配体静态干涉。"""
+    hits = [f for f in features if f.type == "interference"]
+    if not hits:
+        return []
+    total = sum(float(f.measurements["overlap_volume_mm3"]) for f in hits)
+    pairs = ", ".join(f"{f.measurements['solid_a']}×{f.measurements['solid_b']}" for f in hits[:5])
+    more = "" if len(hits) <= 5 else f" 等 {len(hits)} 对"
+    return [Finding(
+        rule=rule["id"], feature_id="interference",
+        severity=rule.get("severity", "blocker"),
+        message=(f"发现 {len(hits)} 对零件干涉（合计 {total/1000:.2f} cm³）：{pairs}{more}"),
+        measured={"pairs": len(hits), "total_volume_mm3": round(total, 2)},
+        threshold={"rule_text": rule["verdict"]["fail_if"]},
+        location={"pairs": [[f.measurements["solid_a"], f.measurements["solid_b"]] for f in hits]},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("trapped_powder")
+def trapped_powder(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """AM-604：封闭内腔无法排粉。"""
+    if ctx.get("allow_trapped_powder"):
+        return []
+    cavities = [f for f in features if f.type == "cavity"]
+    if not cavities:
+        return []
+    total = sum(float(f.measurements.get("volume_mm3") or 0) for f in cavities)
+    return [Finding(
+        rule=rule["id"], feature_id="cavities", severity=rule.get("severity", "major"),
+        message=(f"存在 {len(cavities)} 个封闭内腔（约 {total/1000:.1f} cm³），"
+                 f"粉末无法排出，需加排粉孔或改为开放结构"),
+        measured={"cavities": len(cavities), "total_volume_mm3": round(total, 1)},
+        threshold={"rule_text": rule["verdict"]["fail_if"]},
+        location={"source_faces": []},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("overhang_support")
+def overhang_support(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """AM-601：悬垂面超过阈值角度且面积可观，需要支撑。"""
+    if ctx.get("allow_support"):
+        return []
+    min_total = float(ctx.get("min_overhang_area_mm2", 20.0))
+    faces = [f for f in features if f.type == "overhang_face"]
+    if not faces:
+        return []
+    total = sum(float(f.measurements["area_mm2"]) for f in faces)
+    if total < min_total:
+        return []
+    summ = next((f for f in features if f.type == "overhang.summary"), None)
+    sv = (summ.measurements.get("support_volume_mm3") if summ else None)
+    msg = (f"存在 {len(faces)} 个悬垂面（合计 {total:.0f}mm²，超过自支撑角），"
+           f"打印需支撑或改朝向")
+    if sv:
+        msg += f"；预估支撑体积 ≈ {sv/1000:.1f} cm³"
+    return [Finding(
+        rule=rule["id"], feature_id="overhang_faces", severity=rule.get("severity", "minor"),
+        message=msg,
+        measured={"faces": len(faces), "total_area_mm2": round(total, 1),
+                  "support_volume_mm3": sv},
+        threshold={"support_angle_deg": 45.0, "min_total_area_mm2": min_total,
+                   "rule_text": rule["verdict"]["fail_if"]},
+        location={"source_faces": [fi for f in faces for fi in f.source_faces]},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("min_hole_diameter")
+def min_hole_diameter(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """AM-603：小于工艺下限的孔（打印会堵孔/变形）。"""
+    process = ctx.get("process")
+    thr = ctx.get("min_hole_mm")
+    if thr is None and ctx.get("material"):
+        thr = materials.threshold(ctx["material"], "min_hole_mm", process)
+    if thr is None and process:
+        thr = ((rule.get("thresholds") or {}).get(process) or {}).get("min_hole_mm")
+    if thr is None:
+        thr = 0.5
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "hole":
+            continue
+        d = float(f.measurements["diameter_mm"])
+        if d >= float(thr):
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "minor"),
+            message=f"孔径 D{d}mm 小于工艺下限 {thr}mm（打印易堵孔或椭圆化）",
+            measured={"diameter_mm": d},
+            threshold={"min_hole_mm": thr, "rule_text": rule["verdict"]["fail_if"]},
+            location=f.location,
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
 
 
 @evaluator("slender_shaft")
@@ -144,6 +297,543 @@ def hole_bend(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     return out
 
 
+@evaluator("wall_uniformity")
+def wall_uniformity(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """PLA-401：壁厚均匀性（p95/p05 超过比例阈值 → 厚薄差明显）。"""
+    limit = ctx.get("max_wall_ratio")
+    if limit is None:
+        limit = ((rule.get("thresholds") or {}).get("default") or {}).get("max_ratio", 1.5)
+    limit = float(limit)
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "wall" or f.confidence <= 0:
+            continue
+        m = f.measurements
+        lo, hi = m.get("p10_mm") or m.get("p05_mm"), m.get("p90_mm") or m.get("p95_mm")
+        if not lo or not hi or lo <= 0:
+            continue
+        ratio = hi / lo
+        if ratio <= limit:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"壁厚不均：薄处 {lo}mm、厚处 {hi}mm（比值 {ratio:.2f} > {limit}），"
+                     f"厚薄处易缩水/翘曲，需以 ≥3T 过渡或掏空"),
+            measured={"p10_mm": lo, "p90_mm": hi, "max_mm": m.get("max_mm"), "ratio": round(ratio, 2)},
+            threshold={"max_ratio": limit, "rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("wall_range")
+def wall_range(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """PLA-402：壁厚必须落在材料合适区间（下限/上限）。"""
+    process = ctx.get("process", "injection")
+    lo = ctx.get("min_wall_mm")
+    hi = ctx.get("max_wall_mm")
+    if ctx.get("material"):
+        if lo is None:
+            lo = materials.threshold(ctx["material"], "min_wall_mm", process)
+        if hi is None:
+            hi = materials.threshold(ctx["material"], "max_wall_mm", process)
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "wall" or f.confidence <= 0:
+            continue
+        m = f.measurements
+        thin, thick = m.get("p05_mm"), (m.get("p90_mm") or m.get("p95_mm"))
+        bad = []
+        if lo and thin and thin < float(lo):
+            bad.append(f"薄处 {thin}mm < 下限 {lo}mm")
+        if hi and thick and thick > float(hi):
+            bad.append(f"厚处 {thick}mm > 上限 {hi}mm")
+        if not bad:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message="壁厚超出材料区间：" + "；".join(bad),
+            measured={"p05_mm": thin, "p90_mm": thick},
+            threshold={"min_wall_mm": lo, "max_wall_mm": hi,
+                       "rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("keepout_violation")
+def keepout_violation(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-004：零件侵入显式声明的禁入区。"""
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "keepout" or not f.measurements.get("violated"):
+            continue
+        m = f.measurements
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "blocker"),
+            message=(f"零件侵入禁入区 {m['box']}：交集体积 {m['intrusion_mm3']}mm³，"
+                     f"需调整几何或重新确认禁用区域"),
+            measured={"intrusion_mm3": m["intrusion_mm3"], "box": m["box"]},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location={"box": m["box"]},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("fixture_before_release")
+def fixture_before_release(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFA-207：零件释放前必须已被约束（除释放方向外不能自由移动）。"""
+    bad = [f for f in features if f.type == "sequence_step" and not f.measurements["located"]]
+    if not bad:
+        return []
+    detail = "、".join(f"#{f.measurements['part']}（自由方向 {f.measurements['free_dirs']}）"
+                      for f in bad[:5])
+    return [Finding(
+        rule=rule["id"], feature_id="sequence",
+        severity=rule.get("severity", "major"),
+        message=(f"{len(bad)} 个零件释放时仍可自由移动：{detail}；"
+                 f"需调整装配顺序（先装定位件）或增加夹具"),
+        measured={"unlocated": len(bad)},
+        threshold={"rule_text": rule["verdict"]["fail_if"]},
+        location={},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("step_undercut")
+def step_undercut(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-002：阶梯轴肩应有退刀槽。"""
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "step_summary":
+            continue
+        m = f.measurements
+        if not m.get("is_turned") or not m.get("has_step") or m.get("has_undercut"):
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "minor"),
+            message=(f"阶梯轴肩无退刀槽（主半径 {m.get('main_radii')}，"
+                     f"圆柱半径集合 {m.get('radii')}）：砂轮/车刀无法贴根，轴肩根部留台阶"),
+            measured={"main_radii": m.get("main_radii"), "radii": m.get("radii")},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("single_axis_stack")
+def single_axis_stack(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFA-206：全部零件应能沿同一基准轴自上方层叠装入。"""
+    blocked = [f for f in features if f.type == "part_extract" and f.measurements.get("blocked")]
+    if not blocked:
+        return []
+    axes = ctx.get("assembly_axis") or [0, 0, 1]
+    parts = "、".join(f"#{f.measurements['solid']}" for f in blocked[:6])
+    return [Finding(
+        rule=rule["id"], feature_id="single_axis",
+        severity=rule.get("severity", "major"),
+        message=(f"{len(blocked)} 个零件无法沿单轴 {axes} 自上方装入（{parts}）："
+                 f"需要翻转半成品或换方向，违背单轴金字塔装配"),
+        measured={"blocked": len(blocked)},
+        threshold={"rule_text": rule["verdict"]["fail_if"]},
+        location={"axis": axes},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("cross_holes")
+def cross_holes(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-108：回转面上的横孔 → 断续切削与二次装夹。"""
+    hits = [f for f in features if f.type == "cross_hole"]
+    if not hits:
+        return []
+    detail = "、".join(f"D{f.measurements.get('diameter_mm')}" for f in hits[:6])
+    return [Finding(
+        rule=rule["id"], feature_id="cross_holes",
+        severity=rule.get("severity", "minor"),
+        message=(f"回转面上有 {len(hits)} 个横孔（{detail}）：车削后还需二次装夹钻孔，"
+                 f"断续切削易崩刃，孔口毛刺难清"),
+        measured={"cross_holes": len(hits)},
+        threshold={"rule_text": rule["verdict"]["fail_if"]},
+        location={},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("contact_overconstraint")
+def contact_overconstraint(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-001：同一对零件只允许两个基准面贴合。"""
+    max_faces = int(ctx.get("max_contact_faces", 2))
+    bad = [f for f in features if f.type == "contact_pair"
+           and int(f.measurements["contact_faces"]) > max_faces]
+    if not bad:
+        return []
+    detail = "、".join(f"零件{f.measurements['solid_a']}×{f.measurements['solid_b']}"
+                       f"（{f.measurements['contact_faces']} 面）" for f in bad[:5])
+    return [Finding(
+        rule=rule["id"], feature_id="contact_pair",
+        severity=rule.get("severity", "major"),
+        message=(f"{len(bad)} 对零件接触面超过 {max_faces} 个：{detail}；"
+                 f"多面同时贴合会过约束，建议只保留两个基准面，其余留间隙"),
+        measured={"pairs": len(bad),
+                  "max_contact_faces": max(int(f.measurements["contact_faces"]) for f in bad)},
+        threshold={"max_contact_faces": max_faces,
+                   "rule_text": rule["verdict"]["fail_if"]},
+        location={},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("pocket_corner_radius")
+def pocket_corner_radius(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-104：型腔清角半径 R ≥ max(0.5mm, H/8)（聚合成一条）。"""
+    bad = []
+    for f in features:
+        if f.type != "fillet_kind":
+            continue
+        m = f.measurements
+        if m.get("kind") != "concave":
+            continue
+        r = float(m["radius_mm"])
+        h = m.get("height_mm")
+        if not h:
+            continue
+        need = max(0.5, float(h) / 8.0)
+        if r + 1e-9 >= need:
+            continue
+        bad.append((r, h, need))
+    if not bad:
+        return []
+    worst = min(bad, key=lambda x: x[0])
+    return [Finding(
+        rule=rule["id"], feature_id="pocket_corner",
+        severity=rule.get("severity", "major"),
+        message=(f"{len(bad)} 处型腔清角半径不足：最小 R{worst[0]}mm < {worst[2]:.2f}mm"
+                 f"（H={worst[1]}mm 的 1/8 与 0.5mm 取大），角落需 EDM 或改大刀"),
+        measured={"count": len(bad), "min_radius_mm": worst[0],
+                  "depth_mm": worst[1], "needed_mm": round(worst[2], 3)},
+        threshold={"rule_text": rule["verdict"]["fail_if"]},
+        location={},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("jam_condition")
+def jam_condition(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFA-205：孔轴插入防卡滞 1+L² > (1−c)²(μ²+1)。"""
+    mu = ctx.get("friction_mu")
+    c = ctx.get("clearance_c")
+    if mu is None or c is None:
+        return []                          # 未声明摩擦/间隙 → 未验证
+    mu, c = float(mu), float(c)
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "hole":
+            continue
+        d = f.measurements.get("diameter_mm")
+        depth = f.measurements.get("depth_mm")
+        if not d or not depth:
+            continue
+        L = float(depth) / float(d)
+        lhs = 1.0 + L * L
+        rhs = (1.0 - c) ** 2 * (mu * mu + 1.0)
+        if lhs > rhs:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "minor"),
+            message=(f"孔轴插入易卡滞：1+L²={lhs:.3f} ≤ (1−c)²(μ²+1)={rhs:.3f}"
+                     f"（L={L:.2f}, c={c}, μ={mu}），孔口楔紧且松手不自解脱"),
+            measured={"L": round(L, 3), "c": c, "mu": mu,
+                      "lhs": round(lhs, 3), "rhs": round(rhs, 3)},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location=f.location,
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("hole_crossing")
+def hole_crossing(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-109：相交孔交线处毛刺不可达。"""
+    hits = [f for f in features if f.type == "hole_crossing"]
+    if not hits:
+        return []
+    detail = "、".join(
+        f"{f.measurements['hole_a']}×{f.measurements['hole_b']}"
+        f"（轴距 {f.measurements['axis_distance_mm']}mm < {f.measurements['radii_sum_mm']}mm）"
+        for f in hits[:4])
+    return [Finding(
+        rule=rule["id"], feature_id="hole_crossing",
+        severity=rule.get("severity", "major"),
+        message=(f"发现 {len(hits)} 处相交孔：{detail}；交线位于孔内，毛刺无法从孔口去除"),
+        measured={"crossings": len(hits)},
+        threshold={"rule_text": rule["verdict"]["fail_if"]},
+        location={"pairs": [[f.measurements["hole_a"], f.measurements["hole_b"]] for f in hits]},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("sharp_edges")
+def sharp_edges(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-005：凹边尖角 → 应力集中。"""
+    edges = [f for f in features if f.type == "sharp_edge"]
+    if not edges:
+        return []
+    total = sum(float(f.measurements["length_mm"]) for f in edges)
+    angles = sorted(float(f.measurements["angle_deg"]) for f in edges)
+    return [Finding(
+        rule=rule["id"], feature_id="sharp_edges",
+        severity=rule.get("severity", "major"),
+        message=(f"发现 {len(edges)} 处凹边尖角（总长 {total:.0f}mm，最小夹角 "
+                 f"{angles[0]:.0f}°），应力集中源，应加过渡圆角"),
+        measured={"edges": len(edges), "total_length_mm": round(total, 1)},
+        threshold={"rule_text": rule["verdict"]["fail_if"]},
+        location={"edges": [f.measurements.get("p") for f in edges[:8]]},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("part_symmetry")
+def part_symmetry(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFA-203：零件是否有端-端对称或绕轴旋转对称（否则需定向特征）。"""
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "symmetry":
+            continue
+        m = f.measurements
+        if m.get("n_solids", 1) > 1:
+            continue                      # 装配体不适用零件对称性
+        if m.get("symmetric"):
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "minor"),
+            message=(f"零件无端-端对称也无绕轴旋转对称（最佳镜像重叠 "
+                     f"{m.get('best_mirror')}, 最佳旋转重叠 {m.get('best_rot')}），"
+                     f"上料需定向特征，易装反"),
+            measured={"best_mirror": m.get("best_mirror"), "best_rot": m.get("best_rot")},
+            threshold={"symmetry_ratio": 0.98, "rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("rib_rule")
+def rib_rule(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """PLA-404：加强筋厚度应在 50%~60%T（过厚缩水，过薄难充填）。"""
+    lo = float(ctx.get("rib_ratio_min") or 0.5)
+    hi = float(ctx.get("rib_ratio_max") or 0.6)
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "wall" or f.confidence <= 0:
+            continue
+        m = f.measurements
+        t = m.get("mode_mm")
+        rib = m.get("thin_mm")
+        if not t or not rib:
+            continue
+        ratio = rib / t
+        if ratio > hi + 1e-9:
+            out.append(Finding(
+                rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+                message=(f"加强筋厚 {rib}mm 为壁厚 T={t}mm 的 {ratio:.0%}，超过 {hi:.0%}T，"
+                         f"背面易出现缩水痕"),
+                measured={"rib_mm": rib, "thickness_mm": t, "ratio": round(ratio, 3),
+                          "rib_area_frac": m.get("thin_area_frac")},
+                threshold={"rib_ratio_max": hi, "rule_text": rule["verdict"]["fail_if"]},
+                location={},
+                evidence={"source": rule.get("source", {}),
+                          "counterexample": rule.get("counterexample")},
+            ))
+        elif ratio < lo - 1e-9:
+            out.append(Finding(
+                rule=rule["id"], feature_id=f.id, severity="minor",
+                message=(f"加强筋厚 {rib}mm 为壁厚 T={t}mm 的 {ratio:.0%}，低于 {lo:.0%}T，"
+                         f"充填与强度偏弱"),
+                measured={"rib_mm": rib, "thickness_mm": t, "ratio": round(ratio, 3)},
+                threshold={"rib_ratio_min": lo, "rule_text": rule["verdict"]["fail_if"]},
+                location={},
+                evidence={"source": rule.get("source", {}),
+                          "counterexample": rule.get("counterexample")},
+            ))
+    return out
+
+
+@evaluator("boss_rule")
+def boss_rule(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """PLA-406：凸台过粗（OD > 2.5T 易缩水）或过高（H/D > 5 难充填）。"""
+    ctx_feat = next((f for f in features if f.type == "boss_context"), None)
+    t = ctx_feat.measurements.get("thickness_mm") if ctx_feat else None
+    if not t:
+        return []
+    t = float(t)
+    od_ratio = float(ctx.get("max_boss_od_ratio") or 2.5)
+    hd_ratio = float(ctx.get("max_boss_hd_ratio") or 5.0)
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "boss":
+            continue
+        m = f.measurements
+        d, h = float(m["diameter_mm"]), float(m["height_mm"])
+        if d / t > od_ratio:
+            out.append(Finding(
+                rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+                message=(f"凸台直径 D{d}mm 超过 {od_ratio}T={od_ratio*t:.2f}mm（T={t}mm），"
+                         f"根厚料易缩水，建议减小或掏空"),
+                measured={"diameter_mm": d, "thickness_mm": t, "od_ratio": round(d / t, 2)},
+                threshold={"max_diameter_mm": round(od_ratio * t, 2),
+                           "rule_text": rule["verdict"]["fail_if"]},
+                location=f.location,
+                evidence={"source": rule.get("source", {}),
+                          "counterexample": rule.get("counterexample")},
+            ))
+        if h > 0 and d > 0 and h / d > hd_ratio:
+            out.append(Finding(
+                rule=rule["id"], feature_id=f.id, severity="minor",
+                message=(f"凸台高径比 H/D={h/d:.1f} 超过 {hd_ratio}，"
+                         f"远离浇口的细高凸台难以充填"),
+                measured={"diameter_mm": d, "height_mm": h, "hd_ratio": round(h / d, 2)},
+                threshold={"max_hd_ratio": hd_ratio,
+                           "rule_text": rule["verdict"]["fail_if"]},
+                location=f.location,
+                evidence={"source": rule.get("source", {}),
+                          "counterexample": rule.get("counterexample")},
+            ))
+    return out
+
+
+@evaluator("corner_fillet")
+def corner_fillet(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """PLA-405：内圆角不得小于 0.3T（推荐 0.5T）；外圆角过大导致局部厚料。"""
+    ctx_feat = next((f for f in features if f.type == "fillet_context"), None)
+    t = ctx_feat.measurements.get("thickness_mm") if ctx_feat else None
+    if not t:
+        return []
+    t = float(t)
+    ratio_min = float(ctx.get("min_fillet_ratio", 0.3))
+    ratio_max = float(ctx.get("max_outer_fillet_ratio", 2.0))
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "fillet_kind":
+            continue
+        m = f.measurements
+        r, kind = float(m["radius_mm"]), m.get("kind")
+        if kind == "concave":
+            need = ratio_min * t
+            if r + 1e-6 < need:
+                out.append(Finding(
+                    rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+                    message=(f"内圆角 R{r}mm 小于 {ratio_min}T={need:.2f}mm（T={t}mm），"
+                             f"连接处应力集中，易开裂"),
+                    measured={"radius_mm": r, "kind": kind, "thickness_mm": t},
+                    threshold={"required_radius_mm": round(need, 3),
+                               "rule_text": rule["verdict"]["fail_if"]},
+                    location=f.location,
+                    evidence={"source": rule.get("source", {}),
+                              "counterexample": rule.get("counterexample")},
+                ))
+        elif kind == "convex":
+            need = ratio_max * t
+            if r > need:
+                out.append(Finding(
+                    rule=rule["id"], feature_id=f.id, severity="minor",
+                    message=(f"外圆角 R{r}mm 超过 {ratio_max}T={need:.2f}mm（T={t}mm），"
+                             f"外侧易形成局部厚料缩水"),
+                    measured={"radius_mm": r, "kind": kind, "thickness_mm": t},
+                    threshold={"max_radius_mm": round(need, 3),
+                               "rule_text": rule["verdict"]["fail_if"]},
+                    location=f.location,
+                    evidence={"source": rule.get("source", {}),
+                              "counterexample": rule.get("counterexample")},
+                ))
+    return out
+
+
+@evaluator("bend_height")
+def bend_height(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """SHM-504：折弯翻边高度 ≥ 2T + R。"""
+    ctx_feat = next((f for f in features if f.type == "bend_context"), None)
+    t = ctx_feat.measurements.get("thickness_mm") if ctx_feat else None
+    if not t:
+        return []
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "bend_flange":
+            continue
+        m = f.measurements
+        h, r = float(m["height_mm"]), float(m["radius_mm"])
+        need = 2.0 * float(t) + r
+        if h + 1e-6 >= need:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"翻边高度 H{h}mm 小于 2T+R={need:.2f}mm（T={t}mm, R={r}mm），"
+                     f"折弯时翻边易扭曲"),
+            measured={"height_mm": h, "radius_mm": r, "thickness_mm": t},
+            threshold={"required_height_mm": round(need, 3),
+                       "rule_text": rule["verdict"]["fail_if"]},
+            location=f.location,
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("bend_radius_min")
+def bend_radius_min(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """SHM-501：折弯内半径 ≥ 材料最小折弯半径（ratio×T）。"""
+    process = ctx.get("process", "sheetmetal")
+    ratio = ctx.get("min_bend_ratio")
+    if ratio is None and ctx.get("material"):
+        ratio = materials.threshold(ctx["material"], "min_bend_radius_ratio", process)
+    if ratio is None:
+        ratio = ((rule.get("thresholds") or {}).get(process) or {}).get("min_bend_radius_ratio", 1.0)
+    ratio = float(ratio)
+
+    t = None
+    ctx_feat = next((f for f in features if f.type == "bend_context"), None)
+    if ctx_feat:
+        t = ctx_feat.measurements.get("thickness_mm")
+    if not t:
+        return []
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "bend":
+            continue
+        r = float(f.measurements["radius_mm"])
+        need = ratio * float(t)
+        if r + 1e-6 >= need:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"折弯半径 R{r}mm 小于材料下限 {need:.2f}mm（{ratio}×T，T={t}mm）"),
+            measured={"radius_mm": r, "thickness_mm": t, "ratio": ratio},
+            threshold={"required_radius_mm": round(need, 3),
+                       "rule_text": rule["verdict"]["fail_if"]},
+            location=f.location,
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
 @evaluator("draft_angle")
 def draft_angle(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """PLA-403：拔模角应 ≥1°（常规 1°~2°，纹理面更大）。"""
@@ -177,6 +867,8 @@ def min_wall_thickness(features: list[Feature], rule: dict, ctx: dict) -> list[F
     """
     process = ctx.get("process")
     thr = ctx.get("min_wall_mm")
+    if thr is None and ctx.get("material"):
+        thr = materials.threshold(ctx["material"], "min_wall_mm", process)
     if thr is None and process:
         thr = ((rule.get("thresholds") or {}).get(process) or {}).get("min_wall_mm")
     if thr is None:

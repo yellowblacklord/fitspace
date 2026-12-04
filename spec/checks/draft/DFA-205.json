@@ -36,17 +36,27 @@
     "导入倒角形式"
   ],
   "detector": {
-    "name": "unknown",
+    "name": "hole.detect",
     "params": {}
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/DFA-205/bad.step",
+    "passing": "samples/DFA-205/ok.step"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "supersedes": null,
   "needs_review": "缺正反样例，未达上线门禁",
   "aspect": "assembly",
   "aspect_name": "装配设计",
   "scope": {
     "process": "assembly"
-  }
+  },
+  "evaluator": {
+    "id": "jam_condition"
+  },
+  "requires": [
+    "friction_mu",
+    "clearance_c"
+  ]
 }

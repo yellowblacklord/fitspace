@@ -1,0 +1,89 @@
+{
+  "id": "ASM-703",
+  "title": "零件在全部装配方向上都无法装入/取出",
+  "category": "assembly",
+  "applies_to": "assembly_sequence",
+  "evidence_required": [
+    "装配方向",
+    "零件清单",
+    "被挡零件与阻挡零件"
+  ],
+  "predicate": "对每个非底座零件，沿声明的多个方向做直线扫掠；若所有方向都被挡住 → 不可装入",
+  "verdict": {
+    "fail_if": "存在零件在所有声明方向上都装不进去",
+    "pass_if": "所有零件都能沿该方向直接装入",
+    "na_if": "只有单个实体；或未声明装配方向且默认 +Z 不适用"
+  },
+  "counterexample": "一个盖板被上方悬出的支架挡住：装配顺序表里写\"先装盖板\"看似合理，实际必须先装支架——顺序错了一步，产线就得返工。",
+  "source": {
+    "type": "expert",
+    "title": "装配顺序/可装入性分析（直线扫掠判据）",
+    "url": "",
+    "note": "只验证单一装配方向；多方向/多工序需逐个方向运行"
+  },
+  "confidence": "medium",
+  "automatable": "full",
+  "process": "assembly",
+  "severity": "major",
+  "evidence_spec": [
+    "装配方向",
+    "被挡零件",
+    "阻挡零件"
+  ],
+  "detector": {
+    "name": "assembly.extractability",
+    "params": {
+      "insert_dirs": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          -1
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          -1,
+          0
+        ]
+      ],
+      "steps": 8
+    }
+  },
+  "detector_ctx": [
+    "insert_dir"
+  ],
+  "evaluator": {
+    "id": "extractability"
+  },
+  "samples": {
+    "violating": "samples/ASM-703/bad.step",
+    "passing": "samples/ASM-703/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  }
+}

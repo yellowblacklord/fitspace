@@ -1,0 +1,60 @@
+{
+  "id": "AM-603",
+  "title": "孔径小于增材制造工艺下限（易堵孔/椭圆化）",
+  "category": "manufacturability",
+  "applies_to": "small_hole",
+  "evidence_required": [
+    "孔清单与直径",
+    "工艺最小孔径",
+    "是否为后加工孔"
+  ],
+  "predicate": "打印成形的孔直径 ≥ 工艺最小孔径（LPBF 默认 0.5mm）；更小的孔建议打印后钻",
+  "verdict": {
+    "fail_if": "存在直径小于工艺下限的打印孔，且未标注后加工",
+    "pass_if": "所有孔 ≥ 下限；或小孔已标注钻孔/铰孔后加工",
+    "na_if": "未声明工艺；或该孔为装配后加工"
+  },
+  "counterexample": "D0.3mm 打印孔：粉末粘连把孔堵死，通针也捅不开；改为打印 D0.3 底孔后钻通，或直接打印 D0.8 再铰。",
+  "source": {
+    "type": "expert",
+    "title": "LPBF 最小成形孔径经验值（~0.5mm）",
+    "url": "",
+    "note": "随材料/层厚变化；未核对具体标准条文"
+  },
+  "confidence": "low",
+  "automatable": "full",
+  "process": "AM",
+  "severity": "minor",
+  "evidence_spec": [
+    "孔径",
+    "工艺下限",
+    "后加工声明"
+  ],
+  "detector": {
+    "name": "hole.detect",
+    "params": {
+      "min_diameter": 0.1
+    }
+  },
+  "evaluator": {
+    "id": "min_hole_diameter"
+  },
+  "thresholds": {
+    "am": {
+      "min_hole_mm": 0.5,
+      "note": "LPBF 经验下限"
+    }
+  },
+  "samples": {
+    "violating": "samples/AM-603/bad.step",
+    "passing": "samples/AM-603/ok.step"
+  },
+  "precision_target": 0.9,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "am",
+  "aspect_name": "增材制造",
+  "scope": {
+    "process": "am"
+  }
+}

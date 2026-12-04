@@ -31,14 +31,26 @@
     "interference_pairs"
   ],
   "detector": {
-    "name": "unknown",
+    "name": "keepout.check",
     "params": {}
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/DFM-004/bad.step",
+    "passing": "samples/DFM-004/ok.step"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "supersedes": null,
   "needs_review": "缺正反样例，未达上线门禁",
   "aspect": "general",
-  "aspect_name": "通用结构"
+  "aspect_name": "通用结构",
+  "detector_ctx": [
+    "keepout_box"
+  ],
+  "evaluator": {
+    "id": "keepout_violation"
+  },
+  "requires": [
+    "keepout_box"
+  ]
 }

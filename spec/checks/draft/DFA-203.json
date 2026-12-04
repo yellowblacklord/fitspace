@@ -36,17 +36,27 @@
     "不对称是否来自微小特征"
   ],
   "detector": {
-    "name": "unknown",
+    "name": "symmetry.test",
     "params": {}
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/DFA-203/bad.step",
+    "passing": "samples/DFA-203/ok.step"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
-  "supersedes": null,
-  "needs_review": "缺正反样例，未达上线门禁",
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
   "aspect": "assembly",
   "aspect_name": "装配设计",
   "scope": {
     "process": "assembly"
+  },
+  "evaluator": {
+    "id": "part_symmetry"
+  },
+  "thresholds": {
+    "default": {
+      "symmetry_ratio": 0.98
+    }
   }
 }

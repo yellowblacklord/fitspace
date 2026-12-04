@@ -1,0 +1,5 @@
+{
+ "process": "assembly",
+ "friction_mu": 0.6,
+ "clearance_c": 0.05
+}

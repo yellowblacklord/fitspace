@@ -38,17 +38,28 @@
     "折弯方向与纤维方向关系"
   ],
   "detector": {
-    "name": "unknown",
+    "name": "bend.radius",
     "params": {}
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/SHM-501/bad.step",
+    "passing": "samples/SHM-501/ok.step"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
-  "supersedes": null,
-  "needs_review": "缺正反样例，未达上线门禁",
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
   "aspect": "sheetmetal",
   "aspect_name": "钣金件设计",
   "scope": {
     "process": "sheetmetal"
+  },
+  "evaluator": {
+    "id": "bend_radius_min"
+  },
+  "thresholds": {
+    "sheetmetal": {
+      "min_bend_radius_ratio": 1.0,
+      "note": "材料库缺省时用 1T"
+    }
   }
 }

@@ -32,17 +32,23 @@
     "groove_dims"
   ],
   "detector": {
-    "name": "unknown",
+    "name": "shaft.step_undercut",
     "params": {}
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/DFM-002/bad.step",
+    "passing": "samples/DFM-002/ok.step"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "supersedes": null,
   "needs_review": "缺正反样例，未达上线门禁",
   "aspect": "cnc",
   "aspect_name": "机加工工艺性",
   "scope": {
     "process": "cnc"
+  },
+  "evaluator": {
+    "id": "step_undercut"
   }
 }

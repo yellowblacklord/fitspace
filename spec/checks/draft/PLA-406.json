@@ -38,17 +38,30 @@
     "外观面对应处是否减料"
   ],
   "detector": {
-    "name": "unknown",
-    "params": {}
+    "name": "boss.detect",
+    "params": {
+      "min_diameter_mm": 2.0
+    }
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/PLA-406/bad.step",
+    "passing": "samples/PLA-406/ok.step"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
-  "supersedes": null,
-  "needs_review": "缺正反样例，未达上线门禁",
+  "version": "1.0.0",
+  "supersedes": "1.0.0-beta",
   "aspect": "injection",
   "aspect_name": "注塑件设计",
   "scope": {
     "process": "injection"
+  },
+  "evaluator": {
+    "id": "boss_rule"
+  },
+  "thresholds": {
+    "default": {
+      "max_boss_od_ratio": 2.5,
+      "max_boss_hd_ratio": 5.0
+    }
   }
 }

@@ -30,14 +30,25 @@
     "area_each"
   ],
   "detector": {
-    "name": "unknown",
+    "name": "assembly.contacts",
     "params": {}
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/DFM-001/bad.step",
+    "passing": "samples/DFM-001/ok.step"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "supersedes": null,
   "needs_review": "缺正反样例，未达上线门禁",
   "aspect": "general",
-  "aspect_name": "通用结构"
+  "aspect_name": "通用结构",
+  "evaluator": {
+    "id": "contact_overconstraint"
+  },
+  "thresholds": {
+    "default": {
+      "max_contact_faces": 2
+    }
+  }
 }
