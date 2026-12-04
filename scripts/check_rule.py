@@ -56,7 +56,8 @@ def main():
         print(f"规则 {a.rule} 缺 detector/evaluator，无法执行")
         return 2
 
-    shape = read_step(a.step)
+    is_chain = a.step.lower().endswith(".json")
+    shape = None if is_chain else read_step(a.step)
     # 样例旁若有 <step>.ctx.json，自动作为上下文（例如运动声明）
     ctx = {}
     cf = a.step + ".ctx.json"
@@ -67,6 +68,8 @@ def main():
     for k in (rule.get("detector_ctx") or []):
         if k in ctx:
             dparams[k] = ctx[k]
+    if is_chain:
+        dparams["chain_path"] = a.step if os.path.isabs(a.step) else os.path.join(ROOT, a.step)
     feats = run_detector(det["name"], shape, dparams)
     findings = evaluators.run(ev["id"], feats, rule, ctx)
 

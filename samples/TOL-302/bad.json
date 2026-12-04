@@ -1,0 +1,28 @@
+{
+  "chain_id": "tol302-bad",
+  "TASM": {
+    "value": 0.2
+  },
+  "components": [
+    {
+      "id": "A",
+      "nominal": 40.0,
+      "tol": 0.1,
+      "sign": 1
+    },
+    {
+      "id": "B",
+      "nominal": 12.0,
+      "tol": 0.05,
+      "sign": 1
+    },
+    {
+      "id": "C",
+      "nominal": 25.0,
+      "tol": 0.08,
+      "sign": -1
+    }
+  ],
+  "model": "wc",
+  "reported_nominal": 77.0
+}

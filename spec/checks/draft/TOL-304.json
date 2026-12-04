@@ -36,14 +36,24 @@
     "Z 与 TASM 的关系式",
     "ppm 计算过程"
   ],
-  "samples": null,
+  "samples": {
+    "violating": "samples/TOL-304/bad.json",
+    "passing": "samples/TOL-304/ok.json"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "supersedes": null,
   "needs_review": "缺正反样例，未达上线门禁",
   "aspect": "tolerance",
   "aspect_name": "公差分析",
   "scope": {
     "process": "tolerance"
+  },
+  "detector": {
+    "name": "tolerance.chain",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "rss_correction"
   }
 }

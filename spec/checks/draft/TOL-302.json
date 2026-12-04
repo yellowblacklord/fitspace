@@ -35,17 +35,23 @@
     "所用模型（WC/RSS）"
   ],
   "detector": {
-    "name": "unknown",
+    "name": "tolerance.chain",
     "params": {}
   },
-  "samples": null,
+  "samples": {
+    "violating": "samples/TOL-302/bad.json",
+    "passing": "samples/TOL-302/ok.json"
+  },
   "precision_target": 0.95,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "supersedes": null,
   "needs_review": "缺正反样例，未达上线门禁",
   "aspect": "tolerance",
   "aspect_name": "公差分析",
   "scope": {
     "process": "tolerance"
+  },
+  "evaluator": {
+    "id": "signed_sum"
   }
 }

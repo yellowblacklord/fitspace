@@ -365,6 +365,89 @@ def wall_range(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     return out
 
 
+@evaluator("model_declared")
+def model_declared(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-303：累积模型必须显式声明。"""
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "tol_chain":
+            continue
+        m = f.measurements
+        if m.get("error"):
+            continue
+        if m.get("model_declared") and m.get("model_valid"):
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"链 {m.get('chain_id')} 的累积模型未显式声明或非法"
+                     f"（model={m.get('model')}）；必须写明 wc / rss / rss_corrected / monte_carlo"),
+            measured={"model": m.get("model"), "declared": m.get("model_declared")},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("signed_sum")
+def signed_sum(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-302：名义尺寸必须带符号叠加，不得取绝对值相加。"""
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "tol_chain":
+            continue
+        m = f.measurements
+        rep = m.get("reported_nominal")
+        if m.get("error") or rep is None:
+            continue
+        signed = float(m["signed_nominal"])
+        absn = float(m["abs_nominal"])
+        if abs(rep - absn) < 1e-6 and abs(rep - signed) > 1e-6:
+            out.append(Finding(
+                rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+                message=(f"链 {m.get('chain_id')} 的名义尺寸用了绝对值相加："
+                         f"报告 {rep} = Σ|nominal|（应为带符号 Σ sign·nominal = {signed}）"),
+                measured={"reported": rep, "abs_sum": absn, "signed_sum": signed},
+                threshold={"rule_text": rule["verdict"]["fail_if"]},
+                location={},
+                evidence={"source": rule.get("source", {}),
+                          "counterexample": rule.get("counterexample")},
+            ))
+    return out
+
+
+@evaluator("rss_correction")
+def rss_correction(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-304：RSS 报合格率必须带修正系数 Cf 与 Zi。"""
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "tol_chain":
+            continue
+        m = f.measurements
+        if m.get("error"):
+            continue
+        if not m.get("claim_yield"):
+            continue
+        corr = m.get("correction") or {}
+        ok = m.get("model") == "rss_corrected" and corr.get("Cf") and corr.get("Zi")
+        if ok:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"链 {m.get('chain_id')} 用 {m.get('model')} 报合格率 "
+                     f"{m.get('claim_yield')}，但缺修正系数 Cf/Zi；"
+                     f"未修正的 RSS 结论偏乐观"),
+            measured={"model": m.get("model"), "correction": corr,
+                      "claim_yield": m.get("claim_yield")},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
 @evaluator("keepout_violation")
 def keepout_violation(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """DFM-004：零件侵入显式声明的禁入区。"""

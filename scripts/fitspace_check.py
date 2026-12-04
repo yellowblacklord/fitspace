@@ -83,10 +83,13 @@ def main():
         ctx.update(json.load(open(cf, encoding="utf-8")))
     ctx.update(json.loads(a.ctx))          # 命令行覆盖优先
     names = [x.strip() for x in (a.packs or a.aspects).split(",") if x.strip()]
-    shape = read_step(a.step)
+    is_chain = a.step.lower().endswith(".json")
+    shape = None if is_chain else read_step(a.step)
     digest = hashlib.sha256(open(a.step, "rb").read()).hexdigest()[:12]
 
     if a.suggest or names == ["auto"]:
+        if shape is None:
+            raise SystemExit("--suggest/--aspects auto 需要 STEP 文件")
         sug = infer.infer_aspects(shape)
         print(f"文件 {os.path.basename(a.step)}  工艺推断（弱）:")
         for s in sug:
@@ -139,6 +142,8 @@ def main():
                     if k in ctx:
                         dparams[k] = ctx[k]
                 try:
+                    if is_chain:
+                        dparams["chain_path"] = a.step if os.path.isabs(a.step) else os.path.join(ROOT, a.step)
                     cache[key] = run_detector(det["name"], shape, dparams)
                 except Exception as e:
                     skipped.append({"rule": rid, "aspect": asp["id"],
