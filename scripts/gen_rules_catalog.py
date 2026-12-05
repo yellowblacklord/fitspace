@@ -273,7 +273,13 @@ def gen_receipt(stats, rows):
         "- 原实现逐三角全采样（舵轮 56k 面片）：冷启动 **62s**",
         "- 改为按面采样（每平面最多 6 条射线、面积加权）：**5s**，p05/min 与全采样一致（7.2 / 0.592）",
         "- 保真开关：`rays_per_face=0` 恢复逐三角全采样；复杂零件上 mode/median 可能略有差异",
-        "- 全量 CI 进一步降到 **27s**（此前后 53s）",
+        "- 全量 CI 进一步降到 **27s**（此前后 53s）", "",
+        "## 八、圆角分类优化（2026-12-05）", "",
+        "- 原实现面→实体用 O(F²) IsSame 扫描（1805² ≈ 320 万次），且每特征新建实体分类器",
+        "- 改为 `face_solid_map`（O(F)）+ 每实体一个分类器 + bbox 缓存：**65s → 23s**（负载波动 23~60s）",
+        "- 剩余开销是 `BRepClass3d_SolidClassifier.Perform`（777 次 ≈ 17s，单次 22ms）",
+        "- 试过用面朝向解析判凸凹，与实体分类只有 86% 一致（108/777 不符），故保留分类器",
+        "- CI 再降到 **18.5s**",
     ]
     open(os.path.join(REPORTS, "status-receipt.md"), "w", encoding="utf-8").write("\n".join(lines))
 
