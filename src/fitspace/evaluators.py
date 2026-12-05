@@ -746,6 +746,48 @@ def max_gap(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     )]
 
 
+@evaluator("iso273_clearance")
+def iso273_clearance(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-113：紧固过孔应取 ISO 273 正常间隙（中系列）。"""
+    ISO_MEDIUM = [3.4, 4.5, 5.5, 6.6, 9.0, 11.0, 13.5, 17.5,
+                  22.0, 26.0, 30.0, 33.0, 39.0, 42.0, 45.0, 48.0]
+    tol = float(ctx.get("iso273_tol_mm")
+                or (rule.get("thresholds") or {}).get("default", {}).get("tol_mm", 0.1))
+    excl = [float(x) for x in (ctx.get("iso273_exclude_mm") or [])]
+    bad = []
+    for f in features:
+        if f.type != "hole":
+            continue
+        d = f.measurements.get("diameter_mm")
+        if d is None:
+            continue
+        d = float(d)
+        if any(abs(d - x) <= tol for x in excl):
+            continue
+        if any(abs(d - x) <= tol for x in ISO_MEDIUM):
+            continue
+        bigger = [x for x in ISO_MEDIUM if x >= d]
+        nearest = min(bigger) if bigger else max(ISO_MEDIUM)
+        bad.append((d, nearest, f.id))
+    if not bad:
+        return []
+    detail = "、".join(f"{h} D{d}(建议 {n})" for d, n, h in bad[:6])
+    return [Finding(
+        rule=rule["id"], feature_id="holes",
+        severity=rule.get("severity", "minor"),
+        message=(f"{len(bad)} 个孔不在 ISO 273 中系列：{detail}；"
+                 f"标准紧固过孔应按中系列取值"),
+        measured={"holes": len(bad),
+                  "diameters": [round(d, 2) for d, _, _ in bad],
+                  "suggested": [n for _, n, _ in bad]},
+        threshold={"tol_mm": tol, "series": ISO_MEDIUM,
+                   "rule_text": rule["verdict"]["fail_if"]},
+        location={},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
 @evaluator("machine_envelope")
 def machine_envelope(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """DFM-112：零件外形（含装夹余量）必须落在所声明机床的行程内。"""

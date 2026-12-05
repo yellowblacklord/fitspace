@@ -34,7 +34,8 @@
         "DFM-109",
         "DFM-110",
         "DFM-111",
-        "DFM-112"
+        "DFM-112",
+        "DFM-113"
       ],
       "required_detectors": [
         "hole.detect",

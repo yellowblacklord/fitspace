@@ -1,0 +1,37 @@
+{
+  "id": "DFM-113",
+  "title": "紧固过孔应取 ISO 273 正常间隙系列",
+  "category": "manufacturability",
+  "applies_to": "clearance_hole",
+  "evidence_required": ["孔直径清单", "ISO 273 系列", "销孔/底孔等例外声明"],
+  "predicate": "声明按 ISO 273 正常间隙设计后，所有紧固过孔直径应落在中系列（M3:3.4, M4:4.5, M5:5.5, M6:6.6, M8:9, M10:11, M12:13.5, M16:17.5 …）±0.1mm；销孔/螺纹底孔须显式排除",
+  "verdict": {
+    "fail_if": "存在不在 ISO 273 中系列内的孔（且未被声明为例外）",
+    "pass_if": "全部命中系列",
+    "na_if": "未声明按 ISO 273 设计（iso273_check）；或孔已在例外清单"
+  },
+  "counterexample": "M6 紧固孔按公称直径做 6.0：螺栓放不进去只能铰孔，现场返修；标准正常间隙应取 6.6。",
+  "source": {
+    "type": "standard",
+    "title": "零件工程图的设计规范（用户提供，原文不随仓库分发）",
+    "locator": "六、孔系列选择",
+    "quote": "设计时均选择 ISO 系列的孔，使用默认参数，选择正常间隙",
+    "note": "ISO 273 中系列数值为公开标准；厂内 SOP 要求默认采用"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "CNC",
+  "severity": "minor",
+  "evidence_spec": ["孔径", "系列表", "例外"],
+  "detector": {"name": "hole.detect", "params": {}},
+  "evaluator": {"id": "iso273_clearance"},
+  "requires": ["iso273_check"],
+  "thresholds": {"default": {"tol_mm": 0.1}},
+  "samples": {"violating": "samples/DFM-113/bad.step", "passing": "samples/DFM-113/ok.step"},
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {"process": "cnc"}
+}
