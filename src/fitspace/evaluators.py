@@ -746,6 +746,43 @@ def max_gap(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     )]
 
 
+@evaluator("rotary_disc_ratio")
+def rotary_disc_ratio(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """ASM-707：转盘厚度/直径比 d/D 应在 1/40~1/30。"""
+    d_thr = (rule.get("thresholds") or {}).get("default", {})
+    lo = float(ctx.get("rotary_ratio_min") or d_thr.get("ratio_min", 0.025))
+    hi = float(ctx.get("rotary_ratio_max") or d_thr.get("ratio_max", 0.0333))
+    pref = float(ctx.get("rotary_ratio_pref") or d_thr.get("ratio_pref", 0.0286))
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "part" or f.confidence <= 0:
+            continue
+        m = f.measurements
+        dims = [float(m.get(k) or 0) for k in ("dim_x", "dim_y", "dim_z")]
+        if min(dims) <= 0:
+            continue
+        d = min(dims)
+        D = max(m.get("dim_x") or 0, m.get("dim_y") or 0, m.get("dim_z") or 0)
+        if D <= 0:
+            continue
+        ratio = d / D
+        if lo - 1e-6 <= ratio <= hi + 1e-6:
+            continue
+        hint = "过薄，压装/定位易挠曲" if ratio < lo else "过厚，惯量与材料浪费"
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "minor"),
+            message=(f"转盘 d/D={ratio:.4f}（d={d:.1f}, D={D:.1f}）不在 {lo:.4f}~{hi:.4f}："
+                     f"{hint}；推荐 {pref:.4f}"),
+            measured={"d_mm": round(d, 1), "D_mm": round(D, 1), "ratio": round(ratio, 4)},
+            threshold={"ratio_min": lo, "ratio_max": hi, "ratio_pref": pref,
+                       "rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
 @evaluator("iso273_clearance")
 def iso273_clearance(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """DFM-113：紧固过孔应取 ISO 273 正常间隙（中系列）。"""

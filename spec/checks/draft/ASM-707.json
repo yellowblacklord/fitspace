@@ -1,0 +1,37 @@
+{
+  "id": "ASM-707",
+  "title": "转盘厚度/直径比 d/D 应在 1/40~1/30（推荐 1/35）",
+  "category": "assembly",
+  "applies_to": "rotary_table",
+  "evidence_required": ["转盘厚度 d", "外径 D", "是否等厚圆盘"],
+  "predicate": "声明为转盘的等厚圆盘，其厚度 d 与外径 D 之比应落在 1/40~1/30（0.025~0.0333）；d 未直接声明时取包围盒最短边，D 取 max(dim_x, dim_y)",
+  "verdict": {
+    "fail_if": "d/D < 1/40（过薄易挠曲）或 > 1/30（过厚、惯量大）",
+    "pass_if": "1/40 ≤ d/D ≤ 1/30",
+    "na_if": "未声明为转盘（rotary_table）"
+  },
+  "counterexample": "Φ200 转盘做 4mm 厚（d/D=1/50）：压装与定位时明显挠曲，回转精度不稳定；做 10mm 厚（1/20）则惯量大、加减速变慢。",
+  "source": {
+    "type": "standard",
+    "title": "机构设计禁忌（用户提供，原文不随仓库分发）",
+    "locator": "转盘厚度与直径",
+    "quote": "一般情况转盘厚度与直径比值 d/D 取 1/30~1/40，推荐取 1/35",
+    "note": "OCR 自扫描件，数值已人工核对；厂内经验值"
+  },
+  "confidence": "medium",
+  "automatable": "full",
+  "process": "assembly",
+  "severity": "minor",
+  "evidence_spec": ["d", "D", "比值"],
+  "detector": {"name": "dims.bbox", "params": {}},
+  "evaluator": {"id": "rotary_disc_ratio"},
+  "requires": ["rotary_table"],
+  "thresholds": {"default": {"ratio_min": 0.025, "ratio_max": 0.0333, "ratio_pref": 0.0286}},
+  "samples": {"violating": "samples/ASM-707/bad.step", "passing": "samples/ASM-707/ok.step"},
+  "precision_target": 0.9,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {"process": "assembly"}
+}
