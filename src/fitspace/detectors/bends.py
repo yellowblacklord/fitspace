@@ -42,8 +42,16 @@ def _edge_key(e):
 @register("bend.radius")
 def bend_radius(shape, params: dict) -> list[Feature]:
     """折弯面 + 板厚（材料折弯半径下限需要 T）。"""
-    from .walls import wall_default, wall_thickness
+    from .topo import face_solid_map
+    from .walls import solid_modes, wall_default, wall_thickness
     out = detect_bends(shape, params)
+    fmap = face_solid_map(shape)
+    modes = solid_modes(shape)
+    for b in out:
+        if b.type == "bend" and b.source_faces:
+            k = fmap.get(b.source_faces[0])
+            if k is not None and k in modes:
+                b.measurements["thickness_mm"] = round(modes[k], 3)
     t = params.get("thickness_mm")
     if t is None:
         mm, conf = wall_default(wall_thickness(shape, {}))
@@ -127,6 +135,17 @@ def bend_height(shape, params: dict) -> list[Feature]:
                                measurements={"bend": b.id, "radius_mm": round(r, 3),
                                              "height_mm": round(h, 2)},
                                confidence=0.8))
+
+    from .topo import face_solid_map
+    from .walls import solid_modes
+
+    fmap = face_solid_map(shape)
+    modes = solid_modes(shape)
+    for b in out:
+        if b.type == "bend_flange" and b.source_faces:
+            k = fmap.get(b.source_faces[0])
+            if k is not None and k in modes:
+                b.measurements["thickness_mm"] = round(modes[k], 3)
 
     t = None
     mm, conf = wall_default(wall_thickness(shape, {}))

@@ -30,10 +30,18 @@ def boss_detect(shape, params: dict) -> list[Feature]:
     cast = (getattr(TopoDS, "Face_s", None) or TopoDS.Face)
     clf = BRepClass3d_SolidClassifier(shape)
 
+    from .topo import face_solid_map
+    from .walls import solid_modes
+
+    fmap = face_solid_map(shape)
+    modes = solid_modes(shape)
+
     out: list[Feature] = []
+    face_idx = 0
     exp = TopExp_Explorer(shape, TopAbs_FACE)
     while exp.More():
         face = cast(exp.Current())
+        face_idx += 1
         try:
             surf = BRepAdaptor_Surface(face)
             if surf.GetType() != GeomAbs_Cylinder:
@@ -58,12 +66,15 @@ def boss_detect(shape, params: dict) -> list[Feature]:
                 ext = [bb[i + 3] - bb[i] for i in range(3)]
                 k = max(range(3), key=lambda i: abs(axv[i]))
                 h = ext[k]
+            _k = fmap.get(face_idx - 1)
+            _t = modes.get(_k)
             out.append(Feature(type="boss", id=f"boss_{len(out)}",
-                               source_faces=[len(out)],
+                               source_faces=[face_idx - 1],
                                measurements={"diameter_mm": round(d, 2),
                                              "radius_mm": round(r, 2),
                                              "height_mm": round(h, 2),
-                                             "axis_dir": [round(x, 3) for x in axv]},
+                                             "axis_dir": [round(x, 3) for x in axv],
+                                             "thickness_mm": round(_t, 3) if _t else None},
                                confidence=0.8))
         except Exception:
             pass

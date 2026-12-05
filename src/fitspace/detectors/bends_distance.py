@@ -38,6 +38,12 @@ def hole_to_bend(shape, params: dict) -> list[Feature]:
     if not t:
         return feats
 
+    from .topo import face_solid_map
+    from .walls import solid_modes
+
+    fmap = face_solid_map(shape)
+    modes = solid_modes(shape)
+
     # 把孔面合成一个 compound，便于一次求距
     bld = BRep_Builder()
 
@@ -60,13 +66,15 @@ def hole_to_bend(shape, params: dict) -> list[Feature]:
             continue
         e, b = best
         r = float(b.measurements["radius_mm"])
-        need = 1.5 * float(t) + r
+        k = fmap.get(h.source_faces[0]) if h.source_faces else None
+        t_h = modes.get(k) or float(t)
+        need = 1.5 * t_h + r
         feats.append(Feature(type="hole_bend", id=f"hb_{h.id}",
                              source_faces=h.source_faces + b.source_faces,
                              measurements={"hole_id": h.id,
                                            "diameter_mm": h.measurements["diameter_mm"],
                                            "edge_to_bend_mm": round(e, 3),
-                                           "thickness_mm": round(float(t), 3),
+                                           "thickness_mm": round(float(t_h), 3),
                                            "bend_radius_mm": r,
                                            "required_mm": round(need, 3)},
                              location=h.location, confidence=0.8))

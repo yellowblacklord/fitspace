@@ -1005,7 +1005,8 @@ def boss_rule(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
             continue
         m = f.measurements
         d, h = float(m["diameter_mm"]), float(m["height_mm"])
-        if d / t > od_ratio:
+        t_f = float(m.get("thickness_mm") or t)
+        if d / t_f > od_ratio:
             out.append(Finding(
                 rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
                 message=(f"凸台直径 D{d}mm 超过 {od_ratio}T={od_ratio*t:.2f}mm（T={t}mm），"
@@ -1093,14 +1094,15 @@ def bend_height(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]
             continue
         m = f.measurements
         h, r = float(m["height_mm"]), float(m["radius_mm"])
-        need = 2.0 * float(t) + r
+        t_f = float(m.get("thickness_mm") or t)
+        need = 2.0 * t_f + r
         if h + 1e-6 >= need:
             continue
         out.append(Finding(
             rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
-            message=(f"翻边高度 H{h}mm 小于 2T+R={need:.2f}mm（T={t}mm, R={r}mm），"
+            message=(f"翻边高度 H{h}mm 小于 2T+R={need:.2f}mm（T={t_f}mm, R={r}mm），"
                      f"折弯时翻边易扭曲"),
-            measured={"height_mm": h, "radius_mm": r, "thickness_mm": t},
+            measured={"height_mm": h, "radius_mm": r, "thickness_mm": t_f},
             threshold={"required_height_mm": round(need, 3),
                        "rule_text": rule["verdict"]["fail_if"]},
             location=f.location,
@@ -1131,14 +1133,16 @@ def bend_radius_min(features: list[Feature], rule: dict, ctx: dict) -> list[Find
     for f in features:
         if f.type != "bend":
             continue
-        r = float(f.measurements["radius_mm"])
-        need = ratio * float(t)
+        m = f.measurements
+        r = float(m["radius_mm"])
+        t_f = float(m.get("thickness_mm") or t)
+        need = ratio * t_f
         if r + 1e-6 >= need:
             continue
         out.append(Finding(
             rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
-            message=(f"折弯半径 R{r}mm 小于材料下限 {need:.2f}mm（{ratio}×T，T={t}mm）"),
-            measured={"radius_mm": r, "thickness_mm": t, "ratio": ratio},
+            message=(f"折弯半径 R{r}mm 小于材料下限 {need:.2f}mm（{ratio}×T，T={t_f}mm）"),
+            measured={"radius_mm": r, "thickness_mm": t_f, "ratio": ratio},
             threshold={"required_radius_mm": round(need, 3),
                        "rule_text": rule["verdict"]["fail_if"]},
             location=f.location,

@@ -58,3 +58,32 @@ def span_along_shape(shape, d):
         return None
     ts = [c[0] * d[0] + c[1] * d[1] + c[2] * d[2] for c in _corners(bb)]
     return min(ts), max(ts)
+
+
+def face_solid_map(shape):
+    """返回 {扁平面序号: 实体序号}。
+
+    依据：TopExp_Explorer(shape, FACE) 的遍历顺序是按子实体分组，
+    与逐实体遍历面得到的顺序一致（已用两盒复合体验证）。
+    """
+    from OCP.TopAbs import TopAbs_FACE, TopAbs_SOLID
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopoDS import TopoDS
+
+    scast = (getattr(TopoDS, "Solid_s", None) or TopoDS.Solid)
+    solids = []
+    e = TopExp_Explorer(shape, TopAbs_SOLID)
+    while e.More():
+        solids.append(scast(e.Current()))
+        e.Next()
+    out, idx = {}, 0
+    for k, sol in enumerate(solids):
+        cnt = 0
+        e2 = TopExp_Explorer(sol, TopAbs_FACE)
+        while e2.More():
+            cnt += 1
+            e2.Next()
+        for _ in range(cnt):
+            out[idx] = k
+            idx += 1
+    return out

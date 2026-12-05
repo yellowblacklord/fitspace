@@ -197,3 +197,19 @@ def wall_default(feats):
         if f.type == "wall":
             return f.measurements, f.confidence
     return {}, 0.0
+
+
+def solid_modes(shape) -> dict:
+    """{实体序号: 板厚众数}（装配体里每个零件各自的板厚）。"""
+    out = {}
+    for f in wall_thickness(shape, {}):
+        if f.type != "wall" or not f.id.startswith("wall_") or f.id == "wall.summary":
+            continue
+        try:
+            i = int(f.id.split("_")[1])
+        except Exception:
+            continue
+        v = f.measurements.get("mode_mm") or f.measurements.get("p05_mm")
+        if v:
+            out[i] = float(v)
+    return out
