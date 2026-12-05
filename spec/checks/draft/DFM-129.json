@@ -1,0 +1,57 @@
+{
+  "id": "DFM-129",
+  "title": "铸件壁厚均匀性（厚薄比 ≤ 2）",
+  "category": "manufacturability",
+  "applies_to": "casting_or_pierce",
+  "evidence_required": [
+    "壁厚分布",
+    "孔/镗孔尺寸",
+    "工艺声明"
+  ],
+  "predicate": "声明为铸件后，同一实体壁厚的 最厚/最薄(p05) 比不得超过 2（薄壁 1.6）",
+  "verdict": {
+    "fail_if": "厚薄比超过上限",
+    "pass_if": "比值 ≤ 上限",
+    "na_if": "未声明铸造工艺"
+  },
+  "counterexample": "同一铸件 3mm 与 10mm 壁相邻：厚处缩孔、薄处冷隔，废品率高。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第1篇第2章 · p.243",
+    "quote": "铸件壁厚应尽量均匀，厚薄比不宜超过 2",
+    "note": "薄壁件建议 1.6"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "casting",
+  "severity": "major",
+  "evidence_spec": [
+    "尺寸",
+    "工艺"
+  ],
+  "detector": {
+    "name": "wall.thickness",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "cast_wall_uniformity"
+  },
+  "requires": [
+    "casting_method"
+  ],
+  "thresholds": {
+    "default": {
+      "max_ratio": 2.0
+    }
+  },
+  "samples": {
+    "violating": "samples/DFM-129/bad.step",
+    "passing": "samples/DFM-129/ok.step"
+  },
+  "precision_target": 0.9,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

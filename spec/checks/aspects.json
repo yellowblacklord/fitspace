@@ -18,13 +18,19 @@
         "DFM-125",
         "DFM-126",
         "DFM-127",
-        "DFM-128"
+        "DFM-128",
+        "DFM-129",
+        "DFM-130",
+        "DFM-131"
       ],
       "required_detectors": [
         "wall.thickness",
         "faces.classify",
         "boundary.distance",
-        "draft.angle"
+        "draft.angle",
+        "hole.detect",
+        "pierce.holes",
+        "dims.bbox"
       ]
     },
     {

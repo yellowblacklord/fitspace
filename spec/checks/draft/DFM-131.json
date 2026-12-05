@@ -1,0 +1,57 @@
+{
+  "id": "DFM-131",
+  "title": "箱体镗孔最小直径 φ70",
+  "category": "manufacturability",
+  "applies_to": "casting_or_pierce",
+  "evidence_required": [
+    "壁厚分布",
+    "孔/镗孔尺寸",
+    "工艺声明"
+  ],
+  "predicate": "声明为镗孔的孔，直径不得小于 φ70；更小的孔只能钻/铰",
+  "verdict": {
+    "fail_if": "镗孔直径小于 φ70",
+    "pass_if": "全部 ≥ φ70",
+    "na_if": "未声明 bores_mm"
+  },
+  "counterexample": "φ40 的“镗孔”：镗杆根本进不去，工艺只能改成钻+铰，精度与表面质量都不同。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第1篇第5章 · 孔加工",
+    "quote": "箱体镗孔最小镗孔直径 φ70",
+    "note": "数值随镗杆规格变化，可上下文覆盖"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "casting",
+  "severity": "major",
+  "evidence_spec": [
+    "尺寸",
+    "工艺"
+  ],
+  "detector": {
+    "name": "dims.bbox",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "bore_min_diameter"
+  },
+  "requires": [
+    "bores_mm"
+  ],
+  "thresholds": {
+    "default": {
+      "min_bore_mm": 70.0
+    }
+  },
+  "samples": {
+    "violating": "samples/DFM-131/bad.step",
+    "passing": "samples/DFM-131/ok.step"
+  },
+  "precision_target": 0.9,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

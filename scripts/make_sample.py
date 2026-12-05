@@ -980,6 +980,67 @@ def make_dfm_128():
                 [{"fit": "H8/p6", "D_mm": 50, "nature": "transition"}])
 
 
+def _fuse(items):
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse
+    out = items[0]
+    for b in items[1:]:
+        out = BRepAlgoAPI_Fuse(out, b).Shape()
+    return out
+
+
+def _prism_xz(points, depth):
+    """XZ 平面多边形沿 Y 挤出（面朝向规整，适合壁厚/射线测试）。"""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeFace
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
+    from OCP.gp import gp_Pnt as P, gp_Vec as V
+    poly = BRepBuilderAPI_MakePolygon()
+    for x, z in points:
+        poly.Add(P(float(x), 0.0, float(z)))
+    poly.Close()
+    face = BRepBuilderAPI_MakeFace(poly.Wire()).Face()
+    return BRepPrimAPI_MakePrism(face, V(0, float(depth), 0)).Shape()
+
+
+def make_dfm_129():
+    base = os.path.join(ROOT, "samples", "DFM-129")
+    # 楔形棱柱：厚度 3→10 连续变化（无凹边），厚薄比约 3.3
+    bad = _prism_xz([(0, 0), (60, 0), (60, 10), (0, 3)], 40)
+    # 均匀 5mm 等厚板 → 厚薄比 1.0
+    ok = BRepPrimAPI_MakeBox(60, 40, 5).Shape()
+    ctx = {"casting_method": "gray_iron"}
+    for name, shp in (("bad", bad), ("ok", ok)):
+        write_step(shp, os.path.join(base, f"{name}.step"))
+        with open(os.path.join(base, f"{name}.step.ctx.json"), "w", encoding="utf-8") as f:
+            json.dump(ctx, f, ensure_ascii=False, indent=1)
+    print(f"[ok] {base}/{{bad,ok}}.step (+ .ctx.json)")
+
+
+def make_dfm_130():
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    base = os.path.join(ROOT, "samples", "DFM-130")
+    ctx = {"pierce_factor": 0.8, "process": "sheetmetal"}
+    for name, d in (("bad", 1.2), ("ok", 2.0)):   # T=2：需 ≥1.6
+        plate = BRepPrimAPI_MakeBox(40, 40, 2).Shape()
+        hole = BRepPrimAPI_MakeCylinder(
+            gp_Ax2(gp_Pnt(20, 20, -1), gp_Dir(0, 0, 1)), d / 2, 4).Shape()
+        write_step(BRepAlgoAPI_Cut(plate, hole).Shape(), os.path.join(base, f"{name}.step"))
+        with open(os.path.join(base, f"{name}.step.ctx.json"), "w", encoding="utf-8") as f:
+            json.dump(ctx, f, ensure_ascii=False, indent=1)
+    print(f"[ok] {base}/{{bad,ok}}.step (+ .ctx.json)")
+
+
+def make_dfm_131():
+    base = os.path.join(ROOT, "samples", "DFM-131")
+    ctx = {"bores_mm": [40.0]}
+    for name, items in (("bad", [40.0]), ("ok", [80.0])):
+        write_step(BRepPrimAPI_MakeBox(120, 120, 40).Shape(), os.path.join(base, f"{name}.step"))
+        with open(os.path.join(base, f"{name}.step.ctx.json"), "w", encoding="utf-8") as f:
+            json.dump({"bores_mm": items}, f, ensure_ascii=False, indent=1)
+    print(f"[ok] {base}/{{bad,ok}}.step (+ .ctx.json)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rule", default="DFM-101")
@@ -995,7 +1056,7 @@ def main():
                 "AM-604": make_am_604, "ASM-701": make_asm_701,
                 "ASM-702": make_asm_702, "ASM-703": make_asm_703,
                 "SHM-501": make_shm_501, "SHM-504": make_shm_504,
-                "PLA-401": make_pla_401, "PLA-402": make_pla_402, "PLA-405": make_pla_405, "PLA-406": make_pla_406, "PLA-404": make_pla_404, "DFA-203": make_dfa_203, "DFM-005": make_dfm_005, "DFM-109": make_dfm_109, "DFA-205": make_dfa_205, "DFM-104": make_dfm_104, "DFM-001": make_dfm_001, "DFM-108": make_dfm_108, "DFA-206": make_dfa_206, "DFM-002": make_dfm_002, "DFA-207": make_dfa_207, "DFM-004": make_dfm_004, "DFM-111": make_dfm_111, "ASM-704": make_asm_704, "ASM-705": make_asm_705, "DFM-112": make_dfm_112, "ASM-706": make_asm_706, "DFM-113": make_dfm_113, "ASM-707": make_asm_707, "ASM-708": make_asm_708, "DFM-120": make_dfm_120, "DFM-121": make_dfm_121, "DFM-122": make_dfm_122, "DFM-123": make_dfm_123, "DFM-124": make_dfm_124, "DFM-125": make_dfm_125, "DFM-126": make_dfm_126, "DFM-127": make_dfm_127, "DFM-128": make_dfm_128}
+                "PLA-401": make_pla_401, "PLA-402": make_pla_402, "PLA-405": make_pla_405, "PLA-406": make_pla_406, "PLA-404": make_pla_404, "DFA-203": make_dfa_203, "DFM-005": make_dfm_005, "DFM-109": make_dfm_109, "DFA-205": make_dfa_205, "DFM-104": make_dfm_104, "DFM-001": make_dfm_001, "DFM-108": make_dfm_108, "DFA-206": make_dfa_206, "DFM-002": make_dfm_002, "DFA-207": make_dfa_207, "DFM-004": make_dfm_004, "DFM-111": make_dfm_111, "ASM-704": make_asm_704, "ASM-705": make_asm_705, "DFM-112": make_dfm_112, "ASM-706": make_asm_706, "DFM-113": make_dfm_113, "ASM-707": make_asm_707, "ASM-708": make_asm_708, "DFM-120": make_dfm_120, "DFM-121": make_dfm_121, "DFM-122": make_dfm_122, "DFM-123": make_dfm_123, "DFM-124": make_dfm_124, "DFM-125": make_dfm_125, "DFM-126": make_dfm_126, "DFM-127": make_dfm_127, "DFM-128": make_dfm_128, "DFM-129": make_dfm_129, "DFM-130": make_dfm_130, "DFM-131": make_dfm_131}
     fn = builders.get(a.rule)
     if not fn:
         print("暂不支持该规则"); return 1

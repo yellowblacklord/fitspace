@@ -165,3 +165,11 @@ def detect_holes(shape: TopoDS_Shape, params: dict) -> list[Feature]:
                                      "through": sum(1 for h in holes if not h.measurements["blind"])},
                        confidence=1.0))
     return out
+
+@register("pierce.holes")
+def pierce_holes(shape, params: dict) -> list[Feature]:
+    """孔 + 壁厚摘要（冲裁最小孔判定用）。"""
+    from .walls import wall_thickness
+    out = list(detect_holes(shape, params))
+    out.extend(wall_thickness(shape, {}))
+    return out

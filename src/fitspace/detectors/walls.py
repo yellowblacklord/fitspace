@@ -54,7 +54,7 @@ def _stats(pairs):
     if not pairs:
         return None
     mode = _mode(pairs)
-    used = [(v, w) for v, w in pairs if v <= 3.0 * mode] if mode else pairs
+    used = [(v, w) for v, w in pairs if v <= 5.0 * mode] if mode else pairs
     if not used:
         used = pairs
     total_w = sum(w for _, w in used) or 1.0
@@ -63,6 +63,8 @@ def _stats(pairs):
     thin_mm = (_wq(thin, 0.5) if thin_frac >= 0.05 and thin else None)
     return {
         "samples": len(pairs), "used": len(used),
+        "p95_raw_mm": round(_wq(pairs, 0.95), 3),
+        "max_raw_mm": round(max(v for v, _ in pairs), 3),
         "mode_mm": round(mode, 3) if mode else None,
         "min_mm": round(min(v for v, _ in used), 3),
         "p05_mm": round(_wq(used, 0.05), 3),
@@ -140,12 +142,19 @@ def _samples_of(shape, lin, ang, rays_per_face=6):
         face = cast(exp.Current())
         rev = exp.Current().Orientation() == TopAbs_REVERSED
         try:
-            if BRepAdaptor_Surface(face).GetType() != GeomAbs_Plane:
+            surf = BRepAdaptor_Surface(face)
+            if surf.GetType() != GeomAbs_Plane:
                 exp.Next()
                 continue
+            # 用平面法向（而非三角绕向）作为外法向，再按面朝向翻转：
+            # 三角面片绕向不一定与面朝向一致，逐三角取法向会打反射线方向。
+            pn = surf.Plane().Axis().Direction()
         except Exception:
             exp.Next()
             continue
+        nx, ny, nz = pn.X(), pn.Y(), pn.Z()
+        if rev:
+            nx, ny, nz = -nx, -ny, -nz
         loc = TopLoc_Location()
         tri = BRep_Tool.Triangulation_s(face, loc)
         if tri is None:
@@ -160,9 +169,9 @@ def _samples_of(shape, lin, ang, rays_per_face=6):
         sel = _pick_spread(tris, rays_per_face) if rays_per_face else tris
         w_scale = face_area / max(1e-12, sum(t["a"] for t in sel))
         for t in sel:
-            c, n = t["c"], t["n"]
-            start = [c[j] - n[j] * 1e-3 for j in range(3)]
-            inter.Perform(gp_Lin(gp_Pnt(*start), gp_Dir(*[-x for x in n])), 1e-6, 1e5)
+            c = t["c"]
+            start = [c[0] - nx * 1e-3, c[1] - ny * 1e-3, c[2] - nz * 1e-3]
+            inter.Perform(gp_Lin(gp_Pnt(*start), gp_Dir(-nx, -ny, -nz)), 1e-6, 1e5)
             if not inter.IsDone() or inter.NbPnt() == 0:
                 continue
             d = min(inter.WParameter(k) for k in range(1, inter.NbPnt() + 1)) + 1e-3

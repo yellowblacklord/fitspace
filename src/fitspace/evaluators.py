@@ -970,6 +970,94 @@ def fit_nature(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     return out
 
 
+@evaluator("cast_wall_uniformity")
+def cast_wall_uniformity(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-129：铸件壁厚均匀性——厚薄比不超过上限。"""
+    limit = float(ctx.get("max_wall_ratio")
+                  or (rule.get("thresholds") or {}).get("default", {}).get("max_ratio", 2.0))
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "wall" or f.id == "wall.summary" or f.confidence <= 0:
+            continue
+        m = f.measurements
+        lo = float(m.get("p05_mm") or 0)
+        hi = float(m.get("max_mm") or 0)
+        if lo <= 0 or hi <= 0:
+            continue
+        ratio = hi / lo
+        if ratio <= limit + 1e-6:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"壁厚比 {ratio:.1f}（最薄 {lo}mm / 最厚 {hi}mm）超过上限 {limit}；"
+                     f"厚薄突变易缩孔、热裂"),
+            measured={"p05_mm": lo, "max_mm": hi, "ratio": round(ratio, 2),
+                      "limit": limit},
+            threshold={"max_ratio": limit, "rule_text": rule["verdict"]["fail_if"]},
+            location={}, evidence={"source": rule.get("source", {}),
+                                   "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("pierce_min_hole")
+def pierce_min_hole(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-130：冲裁最小孔径 ≥ 系数 × 板厚。"""
+    factor = float(ctx.get("pierce_factor")
+                   or (rule.get("thresholds") or {}).get("default", {}).get("factor", 0.8))
+    t = None
+    for f in features:
+        if f.type == "wall" and f.id == "wall.summary":
+            m = f.measurements
+            t = m.get("p05_mm") or m.get("median_mm")
+            break
+    if not t:
+        return []
+    need = factor * float(t)
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "hole":
+            continue
+        d = float(f.measurements.get("diameter_mm") or 0)
+        if d <= 0 or d + 1e-6 >= need:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "minor"),
+            message=(f"孔径 {d}mm 小于最小冲裁孔径 {need:.2f}mm（{factor}×T，T={t}mm）；"
+                     f"冲头易断、孔口毛刺大"),
+            measured={"diameter_mm": d, "thickness_mm": float(t),
+                      "required_mm": round(need, 2)},
+            threshold={"factor": factor, "rule_text": rule["verdict"]["fail_if"]},
+            location={}, evidence={"source": rule.get("source", {}),
+                                   "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("bore_min_diameter")
+def bore_min_diameter(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-131：箱体镗孔最小直径。"""
+    dmin = float(ctx.get("min_bore_mm")
+                 or (rule.get("thresholds") or {}).get("default", {}).get("min_bore_mm", 70.0))
+    out: list[Finding] = []
+    for it in ctx.get("bores_mm") or []:
+        try:
+            d = float(it if not isinstance(it, dict) else it.get("diameter_mm"))
+        except Exception:
+            continue
+        if d + 1e-6 >= dmin:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f"bore_D{d:g}", severity=rule.get("severity", "major"),
+            message=f"镗孔 φ{d:g} 小于最小镗孔直径 φ{dmin:g}；小孔只能钻/铰，镗杆进不去",
+            measured={"diameter_mm": d, "required_mm": dmin},
+            threshold={"min_bore_mm": dmin, "rule_text": rule["verdict"]["fail_if"]},
+            location={}, evidence={"source": rule.get("source", {}),
+                                   "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
 @evaluator("chamfer_by_d")
 def chamfer_by_d(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """DFM-122：未注倒角 C 按被倒角要素公称直径 D(d) 分档（手册表1-5-24）。"""

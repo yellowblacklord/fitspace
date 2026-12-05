@@ -1,0 +1,57 @@
+{
+  "id": "DFM-130",
+  "title": "冲裁最小孔径 ≥ 0.8×板厚",
+  "category": "manufacturability",
+  "applies_to": "casting_or_pierce",
+  "evidence_required": [
+    "壁厚分布",
+    "孔/镗孔尺寸",
+    "工艺声明"
+  ],
+  "predicate": "冲裁件孔径应不小于板厚的 0.8~1.5 倍（按材料强度，默认 0.8）",
+  "verdict": {
+    "fail_if": "孔径小于系数×板厚",
+    "pass_if": "孔径 ≥ 要求",
+    "na_if": "未声明冲裁系数"
+  },
+  "counterexample": "2mm 板冲 φ1.2 孔：冲头细长易断，孔口毛刺大；应 ≥φ1.6 或改激光/钻。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第1篇第3章 · 冲裁件",
+    "quote": "冲裁最小孔尺寸为板厚的 0.8~1.5 倍",
+    "note": "系数按材料强度取，默认 0.8"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "casting",
+  "severity": "minor",
+  "evidence_spec": [
+    "尺寸",
+    "工艺"
+  ],
+  "detector": {
+    "name": "pierce.holes",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "pierce_min_hole"
+  },
+  "requires": [
+    "pierce_factor"
+  ],
+  "thresholds": {
+    "default": {
+      "factor": 0.8
+    }
+  },
+  "samples": {
+    "violating": "samples/DFM-130/bad.step",
+    "passing": "samples/DFM-130/ok.step"
+  },
+  "precision_target": 0.9,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}
