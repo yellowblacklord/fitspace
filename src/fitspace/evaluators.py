@@ -86,6 +86,7 @@ def motion_interference(features: list[Feature], rule: dict, ctx: dict) -> list[
 def interference(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """ASM-701：装配体静态干涉。"""
     hits = [f for f in features if f.type == "interference"]
+    allowed = [f for f in features if f.type == "interference_allowed"]
     if not hits:
         return []
     total = sum(float(f.measurements["overlap_volume_mm3"]) for f in hits)
@@ -95,7 +96,8 @@ def interference(features: list[Feature], rule: dict, ctx: dict) -> list[Finding
         rule=rule["id"], feature_id="interference",
         severity=rule.get("severity", "blocker"),
         message=(f"发现 {len(hits)} 对零件干涉（合计 {total/1000:.2f} cm³）：{pairs}{more}"),
-        measured={"pairs": len(hits), "total_volume_mm3": round(total, 2)},
+        measured={"pairs": len(hits), "total_volume_mm3": round(total, 2),
+                  "declared_allowed": len(allowed)},
         threshold={"rule_text": rule["verdict"]["fail_if"]},
         location={"pairs": [[f.measurements["solid_a"], f.measurements["solid_b"]] for f in hits]},
         evidence={"source": rule.get("source", {}),

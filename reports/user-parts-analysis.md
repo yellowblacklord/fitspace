@@ -74,7 +74,7 @@
 | 1 | DFM-001 接触分析 O(面²)，10 实体即超时 | general 方面在大装配上不可用 | ✅ 已修（平面键索引，1.3s） |
 | 2 | 壁厚/板厚只在 fillet 规则里按实体取值 | 板金规则在大总成上 T 失真 | ✅ 已修（推广到 bends/spacing/boss） |
 | 3 | 无规模保护 | 大文件可能跑几十分钟 | ✅ 已修（>50 跳过装配级，>300 全跳过） |
-| 4 | 采购总成的"建模重叠"会被 ASM-701 报成干涉 | 误报倾向 | 待修（需"压配合/容差"声明） |
+| 4 | 采购总成的"建模重叠"会被 ASM-701 报成干涉 | 误报倾向 | ✅ 已修（可声明压配合/容差，豁免项显式列出） |
 
 ## 四、复现命令
 
@@ -83,3 +83,20 @@ python scripts\part_analyze.py "路径\舵轮总成.STEP" --aspects general,cnc,
 ```
 
 `part_analyze.py` 会先打印实体/面/包围盒，再逐方面跑并给 finding。
+
+### 4. 干涉容差与压配合声明（已完成）
+
+ASM-701 现在支持上下文声明：
+
+`json
+{interference_allow_mm3: 0.5,
+ interference_allow_pairs: [[0,6],[1,4],[1,6],[1,8],[2,3],[5,7],[6,8]]}
+`
+
+- interference_allow_pairs：声明为压配合/有意过盈的零件对 → 不判缺陷，但以 interference_allowed 特征**显式列出**
+- interference_allow_mm3：允许的建模重叠体积
+
+实测（舵轮总成）：声明 7 对压配合后，ASM-701 从 7 条 blocker 降为 **0 条**，
+报告仍保留 7 条已声明允许记录；assembly 方面只剩 ASM-703 的 1 条 major。
+
+自测：scripts/test_interference_allow.py（默认/声明/容差大三档，全部通过）。
