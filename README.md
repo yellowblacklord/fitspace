@@ -49,7 +49,8 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 | SOP 规则 | **7 条**（DFM-111/113、ASM-704~708），全部带正反样例；来源为厂内 SOP，原文不随仓库分发 |
 | 知识入库 | `knowledge_ingest.py`（inbox→text→manifest）+ `docs/product/知识入库流程.md`；5 份扫描 SOP 已 OCR（45 页） |
 | 配合解析 | `src/fitspace/fits.py`：配合符号解析（H7/g6）+ IT4~IT11 查表 + 配合性质（间隙/过渡/过盈） |
-| 手册规则 | **DFM-120~123**（铸造壁厚/斜度、倒角分档、孔轴级差），来自机械设计手册第六版，均带正反样例 |
+| 手册规则 | **DFM-120~128**（铸造壁厚/斜度、倒角分档、孔轴级差、基准制、等级区间、装拆频次、精确用孔、性质翻转），来自机械设计手册第六版，均带正反样例 |
+| 规则目录 | [规则清单](reports/rules-catalog.md) · [可视化目录](reports/rules-catalog.html) · [分布图](reports/rules-catalog.png) · [整体回执](reports/status-receipt.md) |
 
 **结论：规则是文档，不是可执行物。** 缺口与落地路径见 [docs/product/缺口与落地路径.md](docs/product/缺口与落地路径.md)。
 
