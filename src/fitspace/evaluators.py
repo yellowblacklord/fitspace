@@ -970,6 +970,39 @@ def fit_nature(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     return out
 
 
+@evaluator("axis_gap")
+def axis_gap(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """ASM-712：声明的零件对三向最小正间隙 ≥ 限值。"""
+    limit = float(ctx.get("axis_gap_min_mm")
+                  or (rule.get("thresholds") or {}).get("default", {}).get("min_mm", 2.0))
+    bad = []
+    for f in features:
+        if f.type != "axis_gap":
+            continue
+        m = f.measurements
+        if m.get("min_positive_mm", 0) <= 0:
+            continue
+        if float(m["min_positive_mm"]) + 1e-6 >= limit:
+            continue
+        bad.append(m)
+    if not bad:
+        return []
+    detail = "、".join(
+        f"#{m['solid_a']}×{m['solid_b']} dx={m['dx_mm']} dy={m['dy_mm']} dz={m['dz_mm']}"
+        for m in bad[:6])
+    return [Finding(
+        rule=rule["id"], feature_id="axis_gap_pairs",
+        severity=rule.get("severity", "major"),
+        message=f"{len(bad)} 对零件三向最小正间隙小于 {limit}mm：{detail}",
+        measured={"pairs": len(bad),
+                  "min_positive_mm": min(float(m["min_positive_mm"]) for m in bad)},
+        threshold={"min_mm": limit, "rule_text": rule["verdict"]["fail_if"]},
+        location={},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
 @evaluator("hole_pattern_chain")
 def hole_pattern_chain(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """ASM-709：孔间距偏差按标注法——链式 SM/(n−1)、阶梯 SM/2，n>3 不用链式。"""

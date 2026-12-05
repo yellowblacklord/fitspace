@@ -1,0 +1,62 @@
+{
+  "id": "ASM-712",
+  "title": "风琴罩/导轨类零件三向最小间距 ≥ 2mm",
+  "category": "assembly",
+  "applies_to": "declared_axis_gap_pairs",
+  "evidence_required": [
+    "声明的零件对",
+    "三向包围盒间隙",
+    "限值"
+  ],
+  "predicate": "声明检查的零件对，其三个方向中正的分离量（不相交方向记 0）的最小值应 ≥ 2mm；嵌套情况不适用",
+  "verdict": {
+    "fail_if": "存在声明的零件对最小正间隙 < 限值",
+    "pass_if": "全部 ≥ 限值",
+    "na_if": "未声明 axis_gap_pairs"
+  },
+  "counterexample": "风琴罩与导轨只留 1mm：运行后罩体蹭导轨，磨损破布。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第1篇第9章 · 风琴罩设计",
+    "quote": "B/C/D 三向最小距离均 ≥2mm",
+    "note": "限值可上下文覆盖"
+  },
+  "confidence": "medium",
+  "automatable": "partial",
+  "process": "assembly",
+  "severity": "major",
+  "evidence_spec": [
+    "对",
+    "三向间隙",
+    "限值"
+  ],
+  "detector": {
+    "name": "assembly.axis_gap",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "axis_gap"
+  },
+  "requires": [
+    "axis_gap_pairs"
+  ],
+  "thresholds": {
+    "default": {
+      "min_mm": 2.0
+    }
+  },
+  "samples": {
+    "violating": "samples/ASM-712/bad.step",
+    "passing": "samples/ASM-712/ok.step"
+  },
+  "precision_target": 0.9,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "detector_ctx": [
+    "axis_gap_pairs",
+    "axis_gap_min_mm"
+  ]
+}

@@ -121,7 +121,8 @@
         "ASM-708",
         "ASM-709",
         "ASM-710",
-        "ASM-711"
+        "ASM-711",
+        "ASM-712"
       ],
       "required_detectors": [
         "dims.bbox",
@@ -132,7 +133,8 @@
         "assembly.extractability",
         "assembly.gap",
         "frame.tube",
-        "column.check"
+        "column.check",
+        "assembly.axis_gap"
       ]
     },
     {

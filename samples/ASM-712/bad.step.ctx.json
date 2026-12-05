@@ -1,0 +1,9 @@
+{
+ "process": "assembly",
+ "axis_gap_pairs": [
+  [
+   0,
+   1
+  ]
+ ]
+}
