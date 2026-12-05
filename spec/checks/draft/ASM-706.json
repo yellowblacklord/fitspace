@@ -1,0 +1,38 @@
+{
+  "id": "ASM-706",
+  "title": "门板与门框单边间隙应为 2mm（±0.5）",
+  "category": "assembly",
+  "applies_to": "door_pair",
+  "evidence_required": ["声明的门配合对", "实测最小间隙", "名义值与公差"],
+  "predicate": "声明的门板-门框配合对，单边最小间隙应落在 2.0±0.5mm（喷粉膜厚留余量，过小蹭漆、过大漏光）",
+  "verdict": {
+    "fail_if": "任一声明的门配合对单边间隙不在 1.5~2.5mm",
+    "pass_if": "全部在 1.5~2.5mm",
+    "na_if": "未声明门配合对（door_pairs）"
+  },
+  "counterexample": "门板间隙 1mm：喷粉后门与框架蹭漆，开关门异响；间隙 4mm：漏光、密封与外观不合格。",
+  "source": {
+    "type": "standard",
+    "title": "机架设计参考规范（用户提供，原文不随仓库分发）",
+    "locator": "门板与机架间隙",
+    "quote": "门板与机架之间的单边距离设计为 2mm",
+    "note": "厂内控标准；名义值与公差可由上下文覆盖"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "assembly",
+  "severity": "major",
+  "evidence_spec": ["配合对", "间隙", "名义带"],
+  "detector": {"name": "assembly.gap", "params": {}},
+  "detector_ctx": ["door_pairs", "door_gap_mm", "door_gap_tol_mm"],
+  "evaluator": {"id": "door_clearance"},
+  "requires": ["door_pairs"],
+  "thresholds": {"default": {"gap_mm": 2.0, "tol_mm": 0.5}},
+  "samples": {"violating": "samples/ASM-706/bad.step", "passing": "samples/ASM-706/ok.step"},
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {"process": "assembly"}
+}

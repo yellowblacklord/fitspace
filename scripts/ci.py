@@ -44,6 +44,8 @@ def main():
     ]
     steps.append(("真实零件冒烟（golden）",
                   [os.path.join(ROOT, "scripts", "real_smoke.py")]))
+    steps.append(("MCP 服务冒烟",
+                  [os.path.join(ROOT, "scripts", "test_mcp.py")]))
     if not a.skip_aspects:
         steps.append(("方面级 CI（严格）", [os.path.join(ROOT, "scripts", "ci_aspects.py"), "--strict"]))
 

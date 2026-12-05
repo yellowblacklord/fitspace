@@ -1,0 +1,38 @@
+{
+  "id": "DFM-112",
+  "title": "机加件外形必须落在所声明机床的加工行程内",
+  "category": "manufacturability",
+  "applies_to": "part_envelope",
+  "evidence_required": ["零件包围盒三向尺寸", "装夹余量", "机床行程"],
+  "predicate": "声明按某台机床加工后，零件包围盒三向尺寸 + 2×装夹余量（默认 50mm/侧）不得超过该机床行程",
+  "verdict": {
+    "fail_if": "任一方向尺寸加装夹余量超过所声明机床行程",
+    "pass_if": "三向都在行程内",
+    "na_if": "未声明机床（machine_model）"
+  },
+  "counterexample": "2000mm 长的机架件按 1800mm 行程的立式加工中心排产：装夹后超程，只能外协或分段拼焊，交期和成本都失控。",
+  "source": {
+    "type": "standard",
+    "title": "加工设备参考规范（用户提供，原文不随仓库分发）",
+    "locator": "设备加工范围表",
+    "quote": "精密 CNC 立式锣床最大行程 1.8*0.9；精密 CNC 龙门锣床 8.0*3.6*2.0",
+    "note": "设备表为厂内数据；机床型号与行程可由上下文覆盖"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "CNC",
+  "severity": "major",
+  "evidence_spec": ["包围盒", "余量", "行程"],
+  "detector": {"name": "dims.bbox", "params": {}},
+  "detector_ctx": ["machine_model", "machine_envelope_mm", "clamp_margin_mm"],
+  "evaluator": {"id": "machine_envelope"},
+  "requires": ["machine_model"],
+  "thresholds": {"default": {"clamp_margin_mm": 50}},
+  "samples": {"violating": "samples/DFM-112/bad.step", "passing": "samples/DFM-112/ok.step"},
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {"process": "cnc"}
+}

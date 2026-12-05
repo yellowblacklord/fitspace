@@ -36,16 +36,16 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 
 | 模块 | 状态 |
 |---|---|
-| 规则库 | **56 条**（DFM 16 / DFA 10 / PLA 6 / SHM 4 / TOL 11 / AM 4 / ASM 5），按 **7 个方面**组织，含 `scope.process` |
+| 规则库 | **58 条**（DFM 17 / DFA 10 / PLA 6 / SHM 4 / TOL 11 / AM 4 / ASM 6），按 **7 个方面**组织，含 `scope.process` |
 | 规则格式 | v1（含 severity/detector/samples 等 8 个新字段） |
 | 检测器 | **36 个实现**：faces.classify、hole.detect、dims.bbox、fillet.radius_set、boundary.distance、hole.opening、clearance.tool_access、chamfer.lead_in、wall.thickness、draft.angle、bend.detect、hole.to_bend、hole.spacing、shaft.slender、visibility.undercut、overhang.angle、cavity.detect、assembly.interference、motion.interference、assembly.extractability、bend.radius、bend.height、fillet.kind、boss.detect、symmetry.test、edge.sharp、hole.crossing、assembly.contacts、shaft.crossholes、shaft.step_undercut、assembly.sequence、keepout.check、tolerance.chain、edge.convex_sharp、assembly.gap、frame.tube |
-| 正反样例 | **52 组**（每条可执行规则一对 bad/ok） |
+| 正反样例 | **54 组**（每条可执行规则一对 bad/ok） |
 | 公差引擎 | L0 算术 + L1 分配**已跑通**（WC/RSS/修正/MC/最小成本分配） |
 | STEP 探针 | 已跑通（OCP 读 B-rep、零件数、接触对、面类型） |
-| 管线 | S0–S3 + S7 **已可整包运行**（`scripts/fitspace_check.py`）：52 条规则、7 个方面 |
+| 管线 | S0–S3 + S7 **已可整包运行**（`scripts/fitspace_check.py`）：54 条规则、7 个方面 |
 | 知识库 | 4 本书已抽文本（Boothroyd/Chase×2/Meyer）；钟元 OCR 完成（324 页） |
 | 真实零件 | **NIST AM Bench 3 件**（公共领域）验证：暴露工艺错配误报 → 已加 `requires` 闸与「未验证」章节 |
-| 产品壳 | 无 CLI、无 MCP |
+| 产品壳 | **CLI + MCP（stdio，6 工具）**；知识入库脚本 `knowledge_ingest.py` |
 
 **结论：规则是文档，不是可执行物。** 缺口与落地路径见 [docs/product/缺口与落地路径.md](docs/product/缺口与落地路径.md)。
 
@@ -112,10 +112,10 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 | aspect | 名称 | 规则数 | 可执行 |
 |---|---|---:|---:|
 | `general` | 通用结构（壁厚/配合/越界/应力） | 4 | 4 |
-| `cnc` | 机加工工艺性 | 12 | 11 |
+| `cnc` | 机加工工艺性 | 13 | 12 |
 | `injection` | 注塑件设计 | 6 | 6 |
 | `sheetmetal` | 钣金件设计 | 4 | 4 |
-| `assembly` | 装配设计（干涉/运动/装入性/缝隙/方通） | 15 | 12 |
+| `assembly` | 装配设计（干涉/运动/装入性/缝隙/方通/门隙） | 16 | 13 |
 | `tolerance` | 公差分析（链输入） | 11 | 11 |
 | `am` | 增材制造（悬垂/壁厚/孔径/排粉） | 4 | 4 |
 
@@ -333,6 +333,15 @@ python scripts\fitspace_check.py part.step --suggest          # 工艺推断建�
 
 # 公差链评估（读链 JSON，输出 WC/RSS/修正/MC 对比）
 python scripts\tol_chain.py spec\chains\gear_gap_demo.json --mc 50000 --out reports\tol-chain.md
+
+# MCP 服务（stdio，供 agent / MCP 客户端调用；工具见 scripts\mcp_server.py）
+python scripts\mcp_server.py
+
+# 知识入库：新资料放进 data\knowledge\inbox\ 后执行，正文抽到 data\knowledge\text\
+python scripts\knowledge_ingest.py
+
+# 任意真实 STEP：先探测规模（实体/面/包围盒），再逐方面跑
+python scripts\part_analyze.py part.step --aspects general,cnc,assembly --timeout 240
 python scripts\fitspace_check.py part.step --aspects auto      # 用推断结果
 python scripts\fitspace_check.py part.step --aspects cnc --ctx "{\"process\":\"cnc\"}"
 

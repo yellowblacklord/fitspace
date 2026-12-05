@@ -19,7 +19,7 @@ from .base import register
 
 @register("assembly.gap")
 def assembly_gap(shape, params: dict) -> list[Feature]:
-    pairs = params.get("gap_pairs") or []
+    pairs = params.get("gap_pairs") or params.get("door_pairs") or []
     max_pairs = int(params.get("max_pairs", 200))
     if not pairs:
         return [Feature(type="gap.summary", id="gap_summary",

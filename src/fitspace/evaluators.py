@@ -746,6 +746,77 @@ def max_gap(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     )]
 
 
+@evaluator("machine_envelope")
+def machine_envelope(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-112：零件外形（含装夹余量）必须落在所声明机床的行程内。"""
+    MACHINES = {
+        "gantry_8036": [8000, 3600, 2000],
+        "vm1890": [1800, 900, None],
+        "ck6150d": [520, 520, 1000],
+        "x4022": [4000, 2200, None],
+        "tylm4022": [4200, 2000, None],
+    }
+    model = ctx.get("machine_model")
+    env = ctx.get("machine_envelope_mm") or MACHINES.get(model)
+    if not env:
+        return []
+    margin = float(ctx.get("clamp_margin_mm")
+                   or (rule.get("thresholds") or {}).get("default", {}).get("clamp_margin_mm", 50))
+    usable = sorted([float(e) for e in env if e])
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "part" or f.confidence <= 0:
+            continue
+        m = f.measurements
+        dims = sorted([float(m.get(k) or 0) for k in ("dim_x", "dim_y", "dim_z")])
+        if min(dims) <= 0:
+            continue
+        need = sorted([d + 2 * margin for d in dims], reverse=True)
+        cap = sorted(usable, reverse=True)
+        if all(n <= u + 1e-6 for n, u in zip(need, cap)):
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"零件外形 {[round(d) for d in dims]}mm（含装夹余量 {2*margin:.0f}mm）"
+                     f"超出机床 {model or env} 行程 {usable}"),
+            measured={"dims_mm": [round(d, 1) for d in dims],
+                      "need_mm": [round(n, 1) for n in need],
+                      "machine": model, "envelope_mm": usable, "clamp_margin_mm": margin},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("door_clearance")
+def door_clearance(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """ASM-706：门板与门框单边间隙应为 2mm ± 0.5。"""
+    target = float(ctx.get("door_gap_mm")
+                   or (rule.get("thresholds") or {}).get("default", {}).get("gap_mm", 2.0))
+    tol = float(ctx.get("door_gap_tol_mm")
+                or (rule.get("thresholds") or {}).get("default", {}).get("tol_mm", 0.5))
+    bad = [f for f in features if f.type == "gap_pair"
+           and abs(float(f.measurements["gap_mm"]) - target) > tol + 1e-6]
+    if not bad:
+        return []
+    detail = "、".join(f"#{f.measurements['solid_a']}×{f.measurements['solid_b']} "
+                      f"{f.measurements['gap_mm']}mm" for f in bad[:6])
+    return [Finding(
+        rule=rule["id"], feature_id="door_pairs",
+        severity=rule.get("severity", "major"),
+        message=(f"{len(bad)} 对门配合间隙不在 {target - tol:.1f}~{target + tol:.1f}mm："
+                 f"{detail}；过小蹭漆，过大漏光/密封差"),
+        measured={"pairs": len(bad), "target_mm": target, "tol_mm": tol},
+        threshold={"gap_mm": target, "tol_mm": tol,
+                   "rule_text": rule["verdict"]["fail_if"]},
+        location={},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
 @evaluator("unnoted_chamfer")
 def unnoted_chamfer(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """DFM-111：机加件未注锐边应倒钝（SOP 尺寸分档）。"""

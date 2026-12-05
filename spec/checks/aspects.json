@@ -33,14 +33,16 @@
         "DFM-108",
         "DFM-109",
         "DFM-110",
-        "DFM-111"
+        "DFM-111",
+        "DFM-112"
       ],
       "required_detectors": [
         "hole.detect",
         "hole.opening",
         "boundary.distance",
         "fillet.radius_set",
-        "edge.convex_sharp"
+        "edge.convex_sharp",
+        "dims.bbox"
       ]
     },
     {
@@ -96,7 +98,8 @@
         "ASM-702",
         "ASM-703",
         "ASM-704",
-        "ASM-705"
+        "ASM-705",
+        "ASM-706"
       ],
       "required_detectors": [
         "dims.bbox",
