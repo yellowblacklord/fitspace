@@ -32,7 +32,7 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 
 ---
 
-## 1. 当前状态（2026-12-04）
+## 1. 当前状态（2026-12-05）
 
 | 模块 | 状态 |
 |---|---|
@@ -45,7 +45,9 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 | 管线 | S0–S3 + S7 **已可整包运行**（`scripts/fitspace_check.py`）：57 条规则、7 个方面 |
 | 知识库 | 4 本书已抽文本（Boothroyd/Chase×2/Meyer）；钟元 OCR 完成（324 页） |
 | 真实零件 | **NIST AM Bench 3 件**（公共领域）验证：暴露工艺错配误报 → 已加 `requires` 闸与「未验证」章节 |
-| 产品壳 | **CLI + MCP（stdio，6 工具）**；知识入库脚本 `knowledge_ingest.py` |
+| 产品壳 | **CLI + MCP（stdio，5 工具）**；知识入库脚本 `knowledge_ingest.py` |
+| SOP 规则 | **7 条**（DFM-111/113、ASM-704~708），全部带正反样例；来源为厂内 SOP，原文不随仓库分发 |
+| 知识入库 | `knowledge_ingest.py`（inbox→text→manifest）+ `docs/product/知识入库流程.md`；5 份扫描 SOP 已 OCR（45 页） |
 
 **结论：规则是文档，不是可执行物。** 缺口与落地路径见 [docs/product/缺口与落地路径.md](docs/product/缺口与落地路径.md)。
 
@@ -225,7 +227,8 @@ Chase 原文的边界仍然成立：装配函数/矢量环**没有自动生成�
 ```
 
 - 抽取：`scripts/extract_books.py`（PDF 逐页带页码；EPUB 按 XHTML 顺序）
-- OCR：`scripts/ocr_book.py`（RapidOCR 离线，断点续跑）
+- OCR：`scripts/ocr_book.py`（RapidOCR 离线，断点续跑）；扫描件批量 OCR：`scripts/ocr_scans.py`
+- 入库：`scripts/knowledge_ingest.py`（新资料放 `data/knowledge/inbox/`，抽正文到 `text/`，登记 manifest）
 - 导入：`scripts/import_rules.py`（子 agent 产出 → v1 格式）
 - 校验：`scripts/check_spec_validate.py`
 
@@ -248,6 +251,29 @@ Chase 原文的边界仍然成立：装配函数/矢量环**没有自动生成�
 | Meyer 产品平台 | ✅ 54 万字符 | 未提炼（产品级指标） |
 | 钟元《面向制造和装配》 | ✅ OCR 324 页 / 22.3 万字符 | PLA-401~406、SHM-501~504 |
 | 《机械设计手册》 | ❌ 无电子版 | 靠人工摘录 |
+| 厂内 SOP（5 包 63 份） | ✅ 26 份 PDF 转文本；5 份扫描件 OCR（45 页） | DFM-111/113、ASM-704~708（7 条，带正反样例） |
+
+### 7.4 SOP 语料与入库流水线
+
+任何新资料都走同一条流水线，**原文与抽取文本不进公开仓库**：
+
+```
+data/knowledge/inbox/  →  knowledge_ingest.py  →  docs/ + text/ + manifest.json
+   →  agent 提炼候选（_candidates/）→ 人工审核 → spec/checks/draft/ → CI
+```
+
+| 环节 | 脚本/文档 | 说明 |
+|---|---|---|
+| 入库 | `scripts/knowledge_ingest.py` | PDF/docx/txt 抽正文、sha256 去重、manifest 登记 |
+| OCR | `scripts/ocr_scans.py` | 扫描件（RapidOCR + PyMuPDF，2.5× 渲染） |
+| 提炼 | 子 agent | 只收「从 STEP 几何 + 声明上下文可判」的规则，必须给出处与反例 |
+| 校验 | `scripts/ci.py` | 候选必须带 bad/ok 样例，否则 CI 不过 |
+
+已抽取的 SOP 候选：batch2 24 条 + OCR 批次 12 条（报告在 `reports/`），其中 7 条已落地。
+完整的检查口径见 [docs/product/知识入库流程.md](docs/product/知识入库流程.md)。
+
+> 硬约束：出图标注（未注公差、Ra、形位公差）、工艺参数（焊缝高度、热处理）、选型计算一律不收——
+> 它们不在 STEP 的 B-rep 里。平面度同理：STEP 的平面是理想平面，测不出制造偏差。
 
 ---
 
@@ -260,9 +286,32 @@ Chase 原文的边界仍然成立：装配函数/矢量环**没有自动生成�
 | CI 模式 | `fitspace check` | 否 | 流水线、批量、可复现 |
 | Agent 模式 | MCP 调用 | 是 | 对话式审查、解释、建议 |
 
-MCP 工具（4~6 个）：`load_model` / `run_checks` / `list_findings` / `get_finding` / `render_report`。
+MCP server（`scripts/mcp_server.py`，stdio，只读本地文件）暴露 5 个工具：
 
-### 8.2 引用约束（防幻觉的核心）
+| 工具 | 作用 |
+|---|---|
+| `check_step(step, aspects, ctx?, profile?)` | 对 STEP 跑指定方面，返回 findings 与未执行清单 |
+| `suggest_process(step)` | 弱推断工艺方面（仅建议） |
+| `list_rules()` | 规则库（id/标题/方面/是否可执行/出处） |
+| `list_aspects()` | 方面与各自规则 |
+| `tolerance_chain(path)` | 公差链评估（WC/RSS/修正/MC） |
+
+接入方式二选一：
+
+1. **任意 MCP 客户端**：command = `python`，args = `["D:/fitspace/scripts/mcp_server.py"]`，transport = stdio
+2. **DSH**：写一个配置型 bundle（`cordis.patch.yml` insert `@deepseek-ai/dsh-mcp-client`，
+   `transport: stdio`、`command`/`args` 指向本机 python 与 `scripts/mcp_server.py`），
+   `plugin_manager install_bundle` 安装后工具以 `mcp__fitspace__*` 出现。
+   本机验证过的 bundle 在 `mcp-bundle/`（含本机绝对路径，不随仓库分发）。
+
+实测（本机 DSH）：`mcp__fitspace__list_rules` 返回全部规则，`mcp__fitspace__check_step` 返回 AM-602 壁厚发现。
+
+### 8.2 知识入库（随时添加新资料）
+
+新资料丢进 `data/knowledge/inbox/` → `python scripts\knowledge_ingest.py` → 提候选 → 审核 → CI。
+详见 [docs/product/知识入库流程.md](docs/product/知识入库流程.md)。
+
+### 8.3 引用约束（防幻觉的核心）
 
 LLM 写的每句断言必须挂 `finding_id`；后端校验不存在即丢弃。
 **LLM 只能重组已有事实，不能发明事实。**
@@ -311,11 +360,12 @@ fitspace/
 ├── spec/
 │   ├── checks/             ← 规则 v1 + packs.json + draft/
 │   └── semantic_ir.*       ← 早期 IR schema（历史）
-├── src/fitspace/           ← tolerance, allocation, ir, compliance, egress, fit3d, adapters
-├── scripts/                ← 校验/导入/抽取/OCR/公差/STEP 探针
-├── data/                   ← 书文本、IFC 样本
+├── src/fitspace/           ← tolerance, allocation, ir, compliance, egress, fit3d, adapters, api.py
+├── scripts/                ← 校验/导入/抽取/OCR/入库/MCP/公差/STEP 探针
+├── mcp-bundle/             ← DSH 配置型 bundle（本地生成；含本机 python 路径，不入库）
+├── data/                   ← 书文本、IFC 样本；knowledge/ 与 sops/ 仅本地（gitignored）
 ├── out/                    ← 实验输出（可重生成）
-└── reports/                ← 实验与规则报告
+└── reports/                ← 实验与规则报告（含 SOP 候选报告）
 ```
 
 ---
