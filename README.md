@@ -112,10 +112,10 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 | aspect | 名称 | 规则数 | 可执行 |
 |---|---|---:|---:|
 | `general` | 通用结构（壁厚/配合/越界/应力） | 4 | 4 |
-| `cnc` | 机加工工艺性 | 11 | 11 |
+| `cnc` | 机加工工艺性 | 12 | 11 |
 | `injection` | 注塑件设计 | 6 | 6 |
 | `sheetmetal` | 钣金件设计 | 4 | 4 |
-| `assembly` | 装配设计（干涉/运动/装入性） | 13 | 7 |
+| `assembly` | 装配设计（干涉/运动/装入性/缝隙/方通） | 15 | 12 |
 | `tolerance` | 公差分析（链输入） | 11 | 11 |
 | `am` | 增材制造（悬垂/壁厚/孔径/排粉） | 4 | 4 |
 
