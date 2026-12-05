@@ -101,7 +101,8 @@
         "ASM-704",
         "ASM-705",
         "ASM-706",
-        "ASM-707"
+        "ASM-707",
+        "ASM-708"
       ],
       "required_detectors": [
         "dims.bbox",
@@ -111,7 +112,8 @@
         "motion.interference",
         "assembly.extractability",
         "assembly.gap",
-        "frame.tube"
+        "frame.tube",
+        "column.check"
       ]
     },
     {

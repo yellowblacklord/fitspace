@@ -1,0 +1,82 @@
+{
+  "id": "ASM-708",
+  "title": "立柱最小截面应按长度分档",
+  "category": "assembly",
+  "applies_to": "column",
+  "evidence_required": [
+    "声明的立柱零件",
+    "长度",
+    "最小截面"
+  ],
+  "predicate": "声明的立柱按长度 L 取最小截面 D：L≤500→D≥Φ35；500<L≤750→Φ50；750<L≤1200→Φ75；L>1200→Φ100（圆立柱为直径，方立柱为最小边长）",
+  "verdict": {
+    "fail_if": "立柱最小截面小于其长度档位要求",
+    "pass_if": "截面 ≥ 档位要求",
+    "na_if": "未声明立柱零件（columns）"
+  },
+  "counterexample": "800mm 长的立柱用 Φ30：悬臂端刚度不足，设备运行晃动，定位精度漂移；按分档应 Φ75 以上。",
+  "source": {
+    "type": "standard",
+    "title": "机构设计禁忌（用户提供，原文不随仓库分发）",
+    "locator": "立柱截面与长度",
+    "quote": "长 500 内选 Φ35、长 750 内 Φ50、长 1200 内 Φ75、超 1200 用 Φ100",
+    "note": "OCR 自扫描件，分档数值已人工核对"
+  },
+  "confidence": "medium",
+  "automatable": "full",
+  "process": "assembly",
+  "severity": "major",
+  "evidence_spec": [
+    "长度",
+    "截面",
+    "档位"
+  ],
+  "detector": {
+    "name": "column.check",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "column_bracket"
+  },
+  "requires": [
+    "columns"
+  ],
+  "thresholds": {
+    "default": {
+      "brackets": [
+        [
+          500,
+          35
+        ],
+        [
+          750,
+          50
+        ],
+        [
+          1200,
+          75
+        ],
+        [
+          100000,
+          100
+        ]
+      ]
+    }
+  },
+  "samples": {
+    "violating": "samples/ASM-708/bad.step",
+    "passing": "samples/ASM-708/ok.step"
+  },
+  "precision_target": 0.9,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {
+    "process": "assembly"
+  },
+  "detector_ctx": [
+    "columns",
+    "column_brackets"
+  ]
+}

@@ -860,6 +860,17 @@ def make_asm_707():
     print(f"[ok] {base}/{{bad,ok}}.step (+ .ctx.json)")
 
 
+def make_asm_708():
+    base = os.path.join(ROOT, "samples", "ASM-708")
+    ctx = {"process": "assembly", "columns": [0]}
+    for name, d in (("bad", 30.0), ("ok", 50.0)):   # L=600：500<L≤750 → 需 Φ50
+        col = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), d / 2, 600).Shape()
+        write_step(col, os.path.join(base, f"{name}.step"))
+        with open(os.path.join(base, f"{name}.step.ctx.json"), "w", encoding="utf-8") as f:
+            json.dump(ctx, f, ensure_ascii=False, indent=1)
+    print(f"[ok] {base}/{{bad,ok}}.step (+ .ctx.json)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rule", default="DFM-101")
@@ -875,7 +886,7 @@ def main():
                 "AM-604": make_am_604, "ASM-701": make_asm_701,
                 "ASM-702": make_asm_702, "ASM-703": make_asm_703,
                 "SHM-501": make_shm_501, "SHM-504": make_shm_504,
-                "PLA-401": make_pla_401, "PLA-402": make_pla_402, "PLA-405": make_pla_405, "PLA-406": make_pla_406, "PLA-404": make_pla_404, "DFA-203": make_dfa_203, "DFM-005": make_dfm_005, "DFM-109": make_dfm_109, "DFA-205": make_dfa_205, "DFM-104": make_dfm_104, "DFM-001": make_dfm_001, "DFM-108": make_dfm_108, "DFA-206": make_dfa_206, "DFM-002": make_dfm_002, "DFA-207": make_dfa_207, "DFM-004": make_dfm_004, "DFM-111": make_dfm_111, "ASM-704": make_asm_704, "ASM-705": make_asm_705, "DFM-112": make_dfm_112, "ASM-706": make_asm_706, "DFM-113": make_dfm_113, "ASM-707": make_asm_707}
+                "PLA-401": make_pla_401, "PLA-402": make_pla_402, "PLA-405": make_pla_405, "PLA-406": make_pla_406, "PLA-404": make_pla_404, "DFA-203": make_dfa_203, "DFM-005": make_dfm_005, "DFM-109": make_dfm_109, "DFA-205": make_dfa_205, "DFM-104": make_dfm_104, "DFM-001": make_dfm_001, "DFM-108": make_dfm_108, "DFA-206": make_dfa_206, "DFM-002": make_dfm_002, "DFA-207": make_dfa_207, "DFM-004": make_dfm_004, "DFM-111": make_dfm_111, "ASM-704": make_asm_704, "ASM-705": make_asm_705, "DFM-112": make_dfm_112, "ASM-706": make_asm_706, "DFM-113": make_dfm_113, "ASM-707": make_asm_707, "ASM-708": make_asm_708}
     fn = builders.get(a.rule)
     if not fn:
         print("暂不支持该规则"); return 1

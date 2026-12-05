@@ -746,6 +746,41 @@ def max_gap(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     )]
 
 
+@evaluator("column_bracket")
+def column_bracket(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """ASM-708：立柱最小截面应按长度分档。"""
+    brackets = ctx.get("column_brackets") or \
+        (rule.get("thresholds") or {}).get("default", {}).get("brackets") or \
+        [[500, 35], [750, 50], [1200, 75], [100000, 100]]
+    brackets = sorted([[float(a), float(b)] for a, b in brackets])
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "column":
+            continue
+        m = f.measurements
+        L = float(m.get("length_mm") or 0)
+        D = float(m.get("section_mm") or 0)
+        if L <= 0 or D <= 0:
+            continue
+        need = None
+        for lim, dmin in brackets:
+            if L <= lim:
+                need = dmin
+                break
+        if need is None or D + 1e-6 >= need:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"立柱长 {L:.0f}mm、截面 {D:.0f}mm 小于档位要求 Φ{need:.0f}mm"),
+            measured={"length_mm": L, "section_mm": D, "required_mm": need},
+            threshold={"brackets": brackets, "rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
 @evaluator("rotary_disc_ratio")
 def rotary_disc_ratio(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """ASM-707：转盘厚度/直径比 d/D 应在 1/40~1/30。"""
