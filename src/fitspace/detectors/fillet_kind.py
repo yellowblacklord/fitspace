@@ -50,18 +50,19 @@ def fillet_kind(shape, params: dict) -> list[Feature]:
         se.Next()
     units = solids if len(solids) > 1 else [shape]
 
-    # 面 → 实体索引（按 IsSame 匹配）
-    face_index = {id(f): i for i, f in enumerate(faces)}
-    face_solid = {}
-    for k, unit in enumerate(units):
-        fexp = TopExp_Explorer(unit, TopAbs_FACE)
-        while fexp.More():
-            fk = (getattr(TopoDS, "Face_s", None) or TopoDS.Face)(fexp.Current())
-            for i, f in enumerate(faces):
-                if f.IsSame(fk):
-                    face_solid[i] = k
-                    break
-            fexp.Next()
+    # 面 → 实体索引：用拓扑遍历顺序分组（O(F)），避免逐面 IsSame 的 O(F²)
+    from .topo import face_solid_map
+    face_solid = face_solid_map(shape)
+
+    # 每个实体一个分类器（避免逐特征构造）
+    clfs = [BRepClass3d_SolidClassifier(u) for u in units]
+    _bbox_cache = {}
+
+    def _bb(fi):
+        if fi not in _bbox_cache:
+            from .topo import face_bbox
+            _bbox_cache[fi] = face_bbox(faces[fi])
+        return _bbox_cache[fi]
 
     # 每个实体的板厚
     wall_feats = wall_thickness(shape, {})
@@ -78,7 +79,7 @@ def fillet_kind(shape, params: dict) -> list[Feature]:
         if fi is None:
             continue
         unit_idx = face_solid.get(fi)
-        unit_clf = BRepClass3d_SolidClassifier(units[unit_idx]) if unit_idx is not None else clf
+        unit_clf = clfs[unit_idx] if unit_idx is not None else clf
         try:
             surf = BRepAdaptor_Surface(faces[fi])
             if surf.GetType() == GeomAbs_Cylinder:
@@ -89,8 +90,7 @@ def fillet_kind(shape, params: dict) -> list[Feature]:
                 continue
             # 轴线定位点可能落在边界上；取面中心在轴线上的投影点再分类
             try:
-                from .topo import face_bbox
-                bb = face_bbox(faces[fi])
+                bb = _bb(fi)
                 if bb:
                     cx = (bb[0] + bb[3]) / 2.0
                     cy = (bb[1] + bb[4]) / 2.0
@@ -112,8 +112,7 @@ def fillet_kind(shape, params: dict) -> list[Feature]:
         kind = "convex" if st == TopAbs_IN else ("concave" if st == TopAbs_OUT else "on")
         h = None
         try:
-            from .topo import face_bbox
-            bb = face_bbox(faces[fi])
+            bb = _bb(fi)
             if bb:
                 ax = surf.Cylinder().Axis().Direction() if surf.GetType() == GeomAbs_Cylinder else None
                 ext = [bb[i + 3] - bb[i] for i in range(3)]
