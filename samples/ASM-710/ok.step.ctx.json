@@ -1,0 +1,11 @@
+{
+ "process": "assembly",
+ "hole_patterns_form": [
+  {
+   "form": "II",
+   "fastener": "bolt",
+   "SM_mm": 0.3,
+   "declared_tol_mm": 0.2
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "process": "assembly",
+ "hole_patterns_chain": [
+  {
+   "id": "P1",
+   "n": 6,
+   "SM_mm": 0.3,
+   "method": "step"
+  }
+ ]
+}

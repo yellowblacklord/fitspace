@@ -1,0 +1,59 @@
+{
+  "id": "ASM-709",
+  "title": "孔间距偏差按标注法（链式/阶梯式）",
+  "category": "assembly",
+  "applies_to": "declared_hole_pattern",
+  "evidence_required": [
+    "孔数/标注方式",
+    "SM（间隙）",
+    "声明偏差"
+  ],
+  "predicate": "链式标注 ΔL=SM/(n−1)，阶梯式 ΔL=SM/2；n>3 不宜链式",
+  "verdict": {
+    "fail_if": "n>3 仍用链式，或声明偏差超过标注法允许值",
+    "pass_if": "标注法与孔数匹配且偏差在允许内",
+    "na_if": "未声明 hole_patterns_chain"
+  },
+  "counterexample": "6 孔链式标注：偏差累积到 SM/5，最远端孔位差 0.06mm 就装不上；应改阶梯式。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第2篇第5章 表2-5-1 · p.1123",
+    "quote": "链式标注偏差 ±SM/(n−1)；阶梯式 ±SM/2；n>3 不推荐链式",
+    "note": "数值为公开标准表值"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "assembly",
+  "severity": "major",
+  "evidence_spec": [
+    "孔数",
+    "SM",
+    "偏差"
+  ],
+  "detector": {
+    "name": "dims.bbox",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "hole_pattern_chain"
+  },
+  "requires": [
+    "hole_patterns_chain"
+  ],
+  "thresholds": {
+    "default": {
+      "max_chain_n": 3,
+      "SM_mm": 0.3
+    }
+  },
+  "samples": {
+    "violating": "samples/ASM-709/bad.step",
+    "passing": "samples/ASM-709/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "assembly",
+  "aspect_name": "装配设计"
+}

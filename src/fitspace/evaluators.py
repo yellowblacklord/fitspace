@@ -970,6 +970,122 @@ def fit_nature(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     return out
 
 
+@evaluator("hole_pattern_chain")
+def hole_pattern_chain(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """ASM-709：孔间距偏差按标注法——链式 SM/(n−1)、阶梯 SM/2，n>3 不用链式。"""
+    thr = (rule.get("thresholds") or {}).get("default", {})
+    max_chain_n = int(thr.get("max_chain_n", 3))
+    out: list[Finding] = []
+    for it in ctx.get("hole_patterns_chain") or []:
+        try:
+            n = int(it.get("n"))
+            sm = float(it.get("SM_mm"))
+        except Exception:
+            continue
+        method = str(it.get("method") or "").lower()
+        declared = it.get("declared_tol_mm")
+        if method == "chain":
+            if n > max_chain_n:
+                out.append(Finding(
+                    rule=rule["id"], feature_id=f"pattern_{it.get('id', n)}",
+                    severity=rule.get("severity", "major"),
+                    message=(f"链式标注 {n} 孔（n>{max_chain_n}）：偏差累积到 SM/(n−1)="
+                             f"{sm/(n-1):.3f}mm，应改阶梯式或分段标注"),
+                    measured={"n": n, "method": method, "SM_mm": sm,
+                              "allowed_mm": round(sm / max(n - 1, 1), 3)},
+                    threshold={"rule_text": rule["verdict"]["fail_if"]},
+                    location={}, evidence={"source": rule.get("source", {}),
+                                           "counterexample": rule.get("counterexample")},
+                ))
+                continue
+            allowed = sm / max(n - 1, 1)
+        elif method in ("step", "stepped", "ladder"):
+            allowed = sm / 2.0
+        else:
+            continue
+        if declared is not None and float(declared) > allowed + 1e-9:
+            out.append(Finding(
+                rule=rule["id"], feature_id=f"pattern_{it.get('id', n)}",
+                severity=rule.get("severity", "major"),
+                message=(f"孔间距声明偏差 ±{float(declared):.3f}mm 超过 {method} 标注允许的 "
+                         f"±{allowed:.3f}mm（SM={sm}mm）"),
+                measured={"n": n, "method": method, "SM_mm": sm,
+                          "declared_mm": float(declared), "allowed_mm": round(allowed, 3)},
+                threshold={"rule_text": rule["verdict"]["fail_if"]},
+                location={}, evidence={"source": rule.get("source", {}),
+                                       "counterexample": rule.get("counterexample")},
+            ))
+    return out
+
+
+@evaluator("hole_pattern_form")
+def hole_pattern_form(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """ASM-710：直接排列孔间距偏差按连接形式 Ⅰ~Ⅴ 折减。"""
+    thr = (rule.get("thresholds") or {}).get("default", {})
+    k_bolt = list(thr.get("k_bolt") or [1.0, 0.7, 0.5, 0.45, 0.35])
+    k_screw = list(thr.get("k_screw") or [0.5, 0.35, 0.25, 0.225, 0.175])
+    forms = ["I", "II", "III", "IV", "V"]
+    out: list[Finding] = []
+    for it in ctx.get("hole_patterns_form") or []:
+        form = str(it.get("form") or "").upper()
+        fast = str(it.get("fastener") or "bolt").lower()
+        if form not in forms:
+            continue
+        idx = forms.index(form)
+        k = k_screw[idx] if fast in ("screw", "pin", "dowel") else k_bolt[idx]
+        try:
+            sm = float(it.get("SM_mm"))
+        except Exception:
+            continue
+        allowed = k * sm
+        declared = it.get("declared_tol_mm")
+        if declared is not None and float(declared) > allowed + 1e-9:
+            out.append(Finding(
+                rule=rule["id"], feature_id=f"form_{form}",
+                severity=rule.get("severity", "major"),
+                message=(f"连接形式 {form}（{fast}）允许 ±{allowed:.3f}mm"
+                         f"（k={k}×SM={sm}mm），声明 ±{float(declared):.3f}mm 超限"),
+                measured={"form": form, "fastener": fast, "k": k, "SM_mm": sm,
+                          "declared_mm": float(declared), "allowed_mm": round(allowed, 3)},
+                threshold={"rule_text": rule["verdict"]["fail_if"]},
+                location={}, evidence={"source": rule.get("source", {}),
+                                       "counterexample": rule.get("counterexample")},
+            ))
+    return out
+
+
+@evaluator("hole_pattern_csk")
+def hole_pattern_csk(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """ASM-711：沉头/鱼眼孔的孔间距偏差须折减。"""
+    thr = (rule.get("thresholds") or {}).get("default", {})
+    factor = {"csk": float(thr.get("csk_factor", 0.6)),
+              "fisheye": float(thr.get("fisheye_factor", 0.8))}
+    out: list[Finding] = []
+    for it in ctx.get("hole_patterns_csk") or []:
+        kind = str(it.get("type") or "").lower()
+        if kind not in factor:
+            continue
+        try:
+            base = float(it.get("base_dl_mm"))
+        except Exception:
+            continue
+        allowed = factor[kind] * base
+        declared = it.get("declared_tol_mm")
+        if declared is not None and float(declared) > allowed + 1e-9:
+            out.append(Finding(
+                rule=rule["id"], feature_id=f"{kind}",
+                severity=rule.get("severity", "major"),
+                message=(f"{'沉头孔' if kind == 'csk' else '鱼眼孔'}间距偏差应折减为 "
+                         f"{factor[kind]}×ΔL={allowed:.3f}mm，声明 ±{float(declared):.3f}mm 超限"),
+                measured={"type": kind, "base_dl_mm": base, "factor": factor[kind],
+                          "declared_mm": float(declared), "allowed_mm": round(allowed, 3)},
+                threshold={"rule_text": rule["verdict"]["fail_if"]},
+                location={}, evidence={"source": rule.get("source", {}),
+                                       "counterexample": rule.get("counterexample")},
+            ))
+    return out
+
+
 @evaluator("tol_statistical")
 def tol_statistical(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """TOL-312：统计法必须声明分布系数/置信水平，且结果落在 [T0Q, T0L]。"""

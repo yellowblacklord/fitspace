@@ -118,7 +118,10 @@
         "ASM-705",
         "ASM-706",
         "ASM-707",
-        "ASM-708"
+        "ASM-708",
+        "ASM-709",
+        "ASM-710",
+        "ASM-711"
       ],
       "required_detectors": [
         "dims.bbox",

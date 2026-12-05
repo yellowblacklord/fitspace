@@ -1,0 +1,59 @@
+{
+  "id": "ASM-711",
+  "title": "沉头/鱼眼孔间距偏差折减",
+  "category": "assembly",
+  "applies_to": "declared_hole_pattern",
+  "evidence_required": [
+    "孔数/标注方式",
+    "SM（间隙）",
+    "声明偏差"
+  ],
+  "predicate": "沉头孔 ΔL 折减为 (0.5~0.6)ΔL，鱼眼孔 (0.7~0.8)ΔL（取上限）",
+  "verdict": {
+    "fail_if": "声明偏差超过折减后的允许值",
+    "pass_if": "在折减允许内",
+    "na_if": "未声明 hole_patterns_csk"
+  },
+  "counterexample": "沉头孔按普通孔给 ±0.2mm：锥面接触后径向偏移，沉头压不进去。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第2篇第5章 表2-5-2 · p.1123",
+    "quote": "沉头孔取 (0.5~0.6)ΔL；鱼眼孔取 (0.7~0.8)ΔL",
+    "note": "数值为公开标准表值"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "assembly",
+  "severity": "major",
+  "evidence_spec": [
+    "孔数",
+    "SM",
+    "偏差"
+  ],
+  "detector": {
+    "name": "dims.bbox",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "hole_pattern_csk"
+  },
+  "requires": [
+    "hole_patterns_csk"
+  ],
+  "thresholds": {
+    "default": {
+      "csk_factor": 0.6,
+      "fisheye_factor": 0.8
+    }
+  },
+  "samples": {
+    "violating": "samples/ASM-711/bad.step",
+    "passing": "samples/ASM-711/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "assembly",
+  "aspect_name": "装配设计"
+}

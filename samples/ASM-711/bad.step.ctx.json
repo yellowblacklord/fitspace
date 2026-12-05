@@ -1,0 +1,10 @@
+{
+ "process": "assembly",
+ "hole_patterns_csk": [
+  {
+   "type": "csk",
+   "base_dl_mm": 0.2,
+   "declared_tol_mm": 0.15
+  }
+ ]
+}

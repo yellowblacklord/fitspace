@@ -1,0 +1,71 @@
+{
+  "id": "ASM-710",
+  "title": "孔间距按连接形式 Ⅰ~Ⅴ 折减",
+  "category": "assembly",
+  "applies_to": "declared_hole_pattern",
+  "evidence_required": [
+    "孔数/标注方式",
+    "SM（间隙）",
+    "声明偏差"
+  ],
+  "predicate": "直接排列孔间距允许偏差 ±ΔL=k·SM：螺栓 k=1/0.7/0.5/0.45/0.35，螺钉/销 k=0.5/0.35/0.25/0.225/0.175",
+  "verdict": {
+    "fail_if": "声明偏差超过该连接形式的 k·SM",
+    "pass_if": "全部在允许内",
+    "na_if": "未声明 hole_patterns_form"
+  },
+  "counterexample": "Ⅱ型连接声明 ±0.25mm（SM=0.3）：允许只有 0.21，现场装配需强行对孔。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第2篇第5章 表2-5-3/4/5 · p.1124-1125",
+    "quote": "螺栓 k=1/0.7/0.5/0.45/0.35；螺钉或销 k=0.5/0.35/0.25/0.225/0.175",
+    "note": "数值为公开标准表值"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "assembly",
+  "severity": "major",
+  "evidence_spec": [
+    "孔数",
+    "SM",
+    "偏差"
+  ],
+  "detector": {
+    "name": "dims.bbox",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "hole_pattern_form"
+  },
+  "requires": [
+    "hole_patterns_form"
+  ],
+  "thresholds": {
+    "default": {
+      "k_bolt": [
+        1.0,
+        0.7,
+        0.5,
+        0.45,
+        0.35
+      ],
+      "k_screw": [
+        0.5,
+        0.35,
+        0.25,
+        0.225,
+        0.175
+      ]
+    }
+  },
+  "samples": {
+    "violating": "samples/ASM-710/bad.step",
+    "passing": "samples/ASM-710/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "assembly",
+  "aspect_name": "装配设计"
+}
