@@ -50,6 +50,18 @@ def _plane_normal(face):
         return None
 
 
+def _edge_use(face, edge):
+    """边在 face 中出现的走向：+1 正向 / -1 反向 / None 不属于。"""
+    ecast = (getattr(TopoDS, "Edge_s", None) or TopoDS.Edge)
+    exp = TopExp_Explorer(face, TopAbs_EDGE)
+    while exp.More():
+        e = ecast(exp.Current())
+        if e.IsSame(edge):
+            return -1.0 if e.Orientation() == TopAbs_REVERSED else 1.0
+        exp.Next()
+    return None
+
+
 def _is_concave(clf, mid, t, eps=0.05, n_dir=24):
     tn = math.sqrt(sum(c * c for c in t)) or 1.0
     t = [c / tn for c in t]
@@ -128,7 +140,17 @@ def _sharp_of_solid(solid, faces, min_angle, min_len, min_concave, out):
         if length < min_len:
             exp.Next()
             continue
-        concave = _is_concave(clf, (p.X(), p.Y(), p.Z()), t)
+        # O(1) 解析判据：S = dot(cross(n1,n2), t_face1) < 0 → 凹
+        o1 = _edge_use(solid_faces[adj[0]], e)
+        if o1 is not None:
+            t2 = [c * o1 for c in t]
+            cr = [n1[1] * n2[2] - n1[2] * n2[1],
+                  n1[2] * n2[0] - n1[0] * n2[2],
+                  n1[0] * n2[1] - n1[1] * n2[0]]
+            s_val = sum(cr[i] * t2[i] for i in range(3))
+            concave = s_val < 0
+        else:
+            concave = _is_concave(clf, (p.X(), p.Y(), p.Z()), t)
         if min_concave and not concave:
             exp.Next()
             continue
