@@ -94,7 +94,8 @@
         "DFA-210",
         "ASM-701",
         "ASM-702",
-        "ASM-703"
+        "ASM-703",
+        "ASM-704"
       ],
       "required_detectors": [
         "dims.bbox",
@@ -102,7 +103,8 @@
         "clearance.tool_access",
         "assembly.interference",
         "motion.interference",
-        "assembly.extractability"
+        "assembly.extractability",
+        "assembly.gap"
       ]
     },
     {

@@ -771,6 +771,25 @@ def make_dfm_111():
     print(f"[ok] {base}/{{bad,ok}}.step (+ .ctx.json)")
 
 
+def make_asm_704():
+    from OCP.BRep import BRep_Builder
+    from OCP.TopoDS import TopoDS_Compound
+    base = os.path.join(ROOT, "samples", "ASM-704")
+    def comp(items):
+        c = TopoDS_Compound(); b = BRep_Builder(); b.MakeCompound(c)
+        for it in items: b.Add(c, it)
+        return c
+    plate = BRepPrimAPI_MakeBox(100, 100, 10).Shape()
+    panel = BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 13), 100, 100, 5).Shape()      # 缝隙 3mm
+    panel_ok = BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 10.5), 100, 100, 5).Shape()  # 缝隙 0.5mm
+    ctx = {"process": "assembly", "gap_pairs": [[0, 1]], "max_gap_mm": 1.0}
+    for name, pn in (("bad", panel), ("ok", panel_ok)):
+        write_step(comp([plate, pn]), os.path.join(base, f"{name}.step"))
+        with open(os.path.join(base, f"{name}.step.ctx.json"), "w", encoding="utf-8") as f:
+            json.dump(ctx, f, ensure_ascii=False, indent=1)
+    print(f"[ok] {base}/{{bad,ok}}.step (+ .ctx.json)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rule", default="DFM-101")
@@ -786,7 +805,7 @@ def main():
                 "AM-604": make_am_604, "ASM-701": make_asm_701,
                 "ASM-702": make_asm_702, "ASM-703": make_asm_703,
                 "SHM-501": make_shm_501, "SHM-504": make_shm_504,
-                "PLA-401": make_pla_401, "PLA-402": make_pla_402, "PLA-405": make_pla_405, "PLA-406": make_pla_406, "PLA-404": make_pla_404, "DFA-203": make_dfa_203, "DFM-005": make_dfm_005, "DFM-109": make_dfm_109, "DFA-205": make_dfa_205, "DFM-104": make_dfm_104, "DFM-001": make_dfm_001, "DFM-108": make_dfm_108, "DFA-206": make_dfa_206, "DFM-002": make_dfm_002, "DFA-207": make_dfa_207, "DFM-004": make_dfm_004, "DFM-111": make_dfm_111}
+                "PLA-401": make_pla_401, "PLA-402": make_pla_402, "PLA-405": make_pla_405, "PLA-406": make_pla_406, "PLA-404": make_pla_404, "DFA-203": make_dfa_203, "DFM-005": make_dfm_005, "DFM-109": make_dfm_109, "DFA-205": make_dfa_205, "DFM-104": make_dfm_104, "DFM-001": make_dfm_001, "DFM-108": make_dfm_108, "DFA-206": make_dfa_206, "DFM-002": make_dfm_002, "DFA-207": make_dfa_207, "DFM-004": make_dfm_004, "DFM-111": make_dfm_111, "ASM-704": make_asm_704}
     fn = builders.get(a.rule)
     if not fn:
         print("暂不支持该规则"); return 1

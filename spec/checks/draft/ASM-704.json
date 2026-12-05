@@ -1,0 +1,38 @@
+{
+  "id": "ASM-704",
+  "title": "焊接件封板/面板与框架缝隙超限（≤1mm）",
+  "category": "assembly",
+  "applies_to": "welded_panel_frame",
+  "evidence_required": ["声明的配合零件对", "实测最小间隙", "允许上限"],
+  "predicate": "声明为配合的零件对，最小间隙 ≤ max_gap_mm（默认 1mm）；超过则焊接前需修配或加垫",
+  "verdict": {
+    "fail_if": "声明的配合对最小间隙超过上限",
+    "pass_if": "全部声明的配合对间隙 ≤ 上限",
+    "na_if": "未声明配合对（gap_pairs）"
+  },
+  "counterexample": "封板与方通架缝隙 3mm：焊接后封板鼓包、密封失效，现场只能加垫片或火焰修配。",
+  "source": {
+    "type": "standard",
+    "title": "机架加工工艺规范（用户提供，原文不随仓库分发）",
+    "locator": "门板/封板焊接要求",
+    "quote": "封板与方通架间的缝隙不得超过 1mm",
+    "note": "厂内控标准，非国标强制；检查哪些零件对由上下文 gap_pairs 声明"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "assembly",
+  "severity": "major",
+  "evidence_spec": ["配合对", "间隙值", "上限"],
+  "detector": {"name": "assembly.gap", "params": {}},
+  "detector_ctx": ["gap_pairs", "max_gap_mm"],
+  "evaluator": {"id": "max_gap"},
+  "requires": ["gap_pairs"],
+  "thresholds": {"default": {"max_gap_mm": 1.0}},
+  "samples": {"violating": "samples/ASM-704/bad.step", "passing": "samples/ASM-704/ok.step"},
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {"process": "assembly"}
+}

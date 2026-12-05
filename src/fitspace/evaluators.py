@@ -680,6 +680,29 @@ def flexible_rigid(features: list[Feature], rule: dict, ctx: dict) -> list[Findi
     return out
 
 
+@evaluator("max_gap")
+def max_gap(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """ASM-704：声明的配合对之间缝隙不得超过上限（焊接件封板 ≤1mm）。"""
+    limit = float(ctx.get("max_gap_mm") or rule.get("thresholds", {}).get("default", {}).get("max_gap_mm") or 1.0)
+    bad = [f for f in features if f.type == "gap_pair" and float(f.measurements["gap_mm"]) > limit]
+    if not bad:
+        return []
+    detail = "、".join(f"#{f.measurements['solid_a']}×{f.measurements['solid_b']} {f.measurements['gap_mm']}mm"
+                       for f in bad[:6])
+    return [Finding(
+        rule=rule["id"], feature_id="gap_pairs",
+        severity=rule.get("severity", "major"),
+        message=(f"{len(bad)} 对配合零件缝隙超过 {limit}mm：{detail}；"
+                 f"焊接/装配前需修配或加垫"),
+        measured={"pairs": len(bad),
+                  "max_gap_mm": max(float(f.measurements["gap_mm"]) for f in bad)},
+        threshold={"max_gap_mm": limit, "rule_text": rule["verdict"]["fail_if"]},
+        location={},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
 @evaluator("unnoted_chamfer")
 def unnoted_chamfer(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """DFM-111：机加件未注锐边应倒钝（SOP 尺寸分档）。"""

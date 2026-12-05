@@ -1,0 +1,10 @@
+{
+ "process": "assembly",
+ "gap_pairs": [
+  [
+   0,
+   1
+  ]
+ ],
+ "max_gap_mm": 1.0
+}
