@@ -32,13 +32,15 @@
         "DFM-107",
         "DFM-108",
         "DFM-109",
-        "DFM-110"
+        "DFM-110",
+        "DFM-111"
       ],
       "required_detectors": [
         "hole.detect",
         "hole.opening",
         "boundary.distance",
-        "fillet.radius_set"
+        "fillet.radius_set",
+        "edge.convex_sharp"
       ]
     },
     {

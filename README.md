@@ -36,13 +36,13 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 
 | 模块 | 状态 |
 |---|---|
-| 规则库 | **53 条**（DFM 15 / DFA 10 / PLA 6 / SHM 4 / TOL 11 / AM 4 / ASM 3），按 **7 个方面**组织，含 `scope.process` |
+| 规则库 | **54 条**（DFM 16 / DFA 10 / PLA 6 / SHM 4 / TOL 11 / AM 4 / ASM 3），按 **7 个方面**组织，含 `scope.process` |
 | 规则格式 | v1（含 severity/detector/samples 等 8 个新字段） |
-| 检测器 | **33 个实现**：faces.classify、hole.detect、dims.bbox、fillet.radius_set、boundary.distance、hole.opening、clearance.tool_access、chamfer.lead_in、wall.thickness、draft.angle、bend.detect、hole.to_bend、hole.spacing、shaft.slender、visibility.undercut、overhang.angle、cavity.detect、assembly.interference、motion.interference、assembly.extractability、bend.radius、bend.height、fillet.kind、boss.detect、symmetry.test、edge.sharp、hole.crossing、assembly.contacts、shaft.crossholes、shaft.step_undercut、assembly.sequence、keepout.check、tolerance.chain |
-| 正反样例 | **49 组**（每条可执行规则一对 bad/ok） |
+| 检测器 | **34 个实现**：faces.classify、hole.detect、dims.bbox、fillet.radius_set、boundary.distance、hole.opening、clearance.tool_access、chamfer.lead_in、wall.thickness、draft.angle、bend.detect、hole.to_bend、hole.spacing、shaft.slender、visibility.undercut、overhang.angle、cavity.detect、assembly.interference、motion.interference、assembly.extractability、bend.radius、bend.height、fillet.kind、boss.detect、symmetry.test、edge.sharp、hole.crossing、assembly.contacts、shaft.crossholes、shaft.step_undercut、assembly.sequence、keepout.check、tolerance.chain、edge.convex_sharp |
+| 正反样例 | **50 组**（每条可执行规则一对 bad/ok） |
 | 公差引擎 | L0 算术 + L1 分配**已跑通**（WC/RSS/修正/MC/最小成本分配） |
 | STEP 探针 | 已跑通（OCP 读 B-rep、零件数、接触对、面类型） |
-| 管线 | S0–S3 + S7 **已可整包运行**（`scripts/fitspace_check.py`）：49 条规则、7 个方面 |
+| 管线 | S0–S3 + S7 **已可整包运行**（`scripts/fitspace_check.py`）：50 条规则、7 个方面 |
 | 知识库 | 4 本书已抽文本（Boothroyd/Chase×2/Meyer）；钟元 OCR 完成（324 页） |
 | 真实零件 | **NIST AM Bench 3 件**（公共领域）验证：暴露工艺错配误报 → 已加 `requires` 闸与「未验证」章节 |
 | 产品壳 | 无 CLI、无 MCP |
@@ -112,7 +112,7 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 | aspect | 名称 | 规则数 | 可执行 |
 |---|---|---:|---:|
 | `general` | 通用结构（壁厚/配合/越界/应力） | 4 | 4 |
-| `cnc` | 机加工工艺性 | 11 | 10 |
+| `cnc` | 机加工工艺性 | 11 | 11 |
 | `injection` | 注塑件设计 | 6 | 6 |
 | `sheetmetal` | 钣金件设计 | 4 | 4 |
 | `assembly` | 装配设计（干涉/运动/装入性） | 13 | 7 |

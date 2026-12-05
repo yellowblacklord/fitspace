@@ -1,0 +1,58 @@
+{
+  "id": "DFM-111",
+  "title": "未注锐边倒钝（机加件 SOP）",
+  "category": "manufacturability",
+  "applies_to": "sharp_convex_edge",
+  "evidence_required": [
+    "锐边清单与长度",
+    "零件外形尺寸",
+    "是否有特殊倒角要求"
+  ],
+  "predicate": "机加件上未经标注的锐边（两平面成约 90° 的凸边）应倒钝：外形 <150×150mm 时 C0.2~0.3，≥150×150mm 时 C0.5",
+  "verdict": {
+    "fail_if": "存在长度 ≥2mm 的未倒钝锐边，且图纸未给出特殊倒角要求",
+    "pass_if": "锐边已倒钝（C 角或 R 角），或图纸明确要求保留锐边",
+    "na_if": "非机加件；或已声明\"图纸有特殊要求保留锐角\""
+  },
+  "counterexample": "未倒钝的锐边在装配与搬运时割伤操作者、划伤相邻零件；也易在锐边处起毛刺、镀层堆边。",
+  "source": {
+    "type": "standard",
+    "title": "机加工厂内控 SOP（用户提供，原文不随仓库分发）",
+    "locator": "五、未注倒角的锐边处理",
+    "quote": "外形 <150×150mm 时倒角 C0.2~0.3；≥150×150mm 时 C0.5",
+    "note": "厂内控标准（用户提供的 SOP），非国标强制；尺寸分档来自 SOP 第五节，原文不随仓库分发"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "CNC",
+  "severity": "minor",
+  "evidence_spec": [
+    "锐边清单",
+    "零件外形",
+    "倒角要求"
+  ],
+  "detector": {
+    "name": "edge.convex_sharp",
+    "params": {
+      "min_length_mm": 2.0
+    }
+  },
+  "evaluator": {
+    "id": "unnoted_chamfer"
+  },
+  "requires": [
+    "unnoted_chamfer"
+  ],
+  "samples": {
+    "violating": "samples/DFM-111/bad.step",
+    "passing": "samples/DFM-111/ok.step"
+  },
+  "precision_target": 0.9,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "cnc",
+  "aspect_name": "机加工工艺性",
+  "scope": {
+    "process": "cnc"
+  }
+}

@@ -680,6 +680,35 @@ def flexible_rigid(features: list[Feature], rule: dict, ctx: dict) -> list[Findi
     return out
 
 
+@evaluator("unnoted_chamfer")
+def unnoted_chamfer(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-111：机加件未注锐边应倒钝（SOP 尺寸分档）。"""
+    edges = [f for f in features if f.type == "convex_edge"]
+    if not edges:
+        return []
+    summ = next((f for f in features if f.type == "convex.summary"), None)
+    bb = (summ.measurements.get("bbox") if summ else None) or None
+    if bb:
+        size = max(bb[3] - bb[0], bb[4] - bb[1])
+        c_req = "C0.2~0.3" if size < 150.0 else "C0.5"
+    else:
+        size = None
+        c_req = "C0.2~0.3 / C0.5（按外形分档）"
+    total = sum(float(f.measurements["length_mm"]) for f in edges)
+    return [Finding(
+        rule=rule["id"], feature_id="convex_edges",
+        severity=rule.get("severity", "minor"),
+        message=(f"发现 {len(edges)} 处未倒钝锐边（总长 {total:.0f}mm，外形 {size:.0f}mm）；"
+                 f"按未注倒角要求应 {c_req}"),
+        measured={"edges": len(edges), "total_length_mm": round(total, 1),
+                  "part_size_mm": round(size, 1) if size else None},
+        threshold={"required": c_req, "rule_text": rule["verdict"]["fail_if"]},
+        location={"edges": [f.measurements.get("p") for f in edges[:8]]},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
 @evaluator("keepout_violation")
 def keepout_violation(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """DFM-004：零件侵入显式声明的禁入区。"""

@@ -187,3 +187,114 @@ def edge_sharp(shape, params: dict) -> list[Feature]:
                                          float(f.measurements["length_mm"]) for f in out), 2)},
                        confidence=1.0))
     return out
+
+@register("edge.convex_sharp")
+def convex_sharp(shape, params: dict) -> list[Feature]:
+    """锐边（未倒钝）：两平面成约 90° 的**凸**边。
+
+    与 edge.sharp 的区别：这里找凸边（S>0），对应 SOP 的"未注倒角锐边"。
+    倒角后原 90° 边消失，新出现的 45°/60° 边不在角度带内，不会被误报。
+    """
+    from .topo import shape_bbox
+
+    min_len = float(params.get("min_length_mm", 2.0))
+    lo, hi = float(params.get("angle_min", 80.0)), float(params.get("angle_max", 100.0))
+
+    scast = (getattr(TopoDS, "Solid_s", None) or TopoDS.Solid)
+    solids = []
+    se = TopExp_Explorer(shape, TopAbs_SOLID)
+    while se.More():
+        solids.append(scast(se.Current()))
+        se.Next()
+    units = solids if len(solids) > 1 else [shape]
+
+    out: list[Feature] = []
+    for unit in units:
+        _convex_of_solid(unit, min_len, lo, hi, out)
+
+    bb = shape_bbox(shape)
+    out.append(Feature(type="convex.summary", id="convex_summary",
+                       measurements={"count": len(out),
+                                     "bbox": [round(x, 1) for x in bb] if bb else None,
+                                     "total_length_mm": round(sum(
+                                         float(f.measurements["length_mm"]) for f in out), 2)},
+                       confidence=1.0))
+    return out
+
+
+def _convex_of_solid(solid, min_len, lo, hi, out):
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+
+    ecast = (getattr(TopoDS, "Edge_s", None) or TopoDS.Edge)
+    fcast = (getattr(TopoDS, "Face_s", None) or TopoDS.Face)
+    faces = []
+    fexp = TopExp_Explorer(solid, TopAbs_FACE)
+    while fexp.More():
+        faces.append(fcast(fexp.Current()))
+        fexp.Next()
+
+    emap: dict[tuple, list[int]] = {}
+    for i, f in enumerate(faces):
+        exp = TopExp_Explorer(f, TopAbs_EDGE)
+        while exp.More():
+            k = _edge_key(ecast(exp.Current()))
+            if k:
+                emap.setdefault(k, []).append(i)
+            exp.Next()
+
+    seen = set()
+    exp = TopExp_Explorer(solid, TopAbs_EDGE)
+    while exp.More():
+        e = ecast(exp.Current())
+        k = _edge_key(e)
+        if not k or k in seen:
+            exp.Next()
+            continue
+        seen.add(k)
+        adj = emap.get(k, [])
+        if len(adj) != 2:
+            exp.Next()
+            continue
+        n1, n2 = _plane_normal(faces[adj[0]]), _plane_normal(faces[adj[1]])
+        if not n1 or not n2:
+            exp.Next()
+            continue
+        dot = max(-1.0, min(1.0, sum(n1[i] * n2[i] for i in range(3))))
+        ang = math.degrees(math.acos(dot))
+        if not (lo <= ang <= hi):
+            exp.Next()
+            continue
+        o1 = _edge_use(faces[adj[0]], e)
+        if o1 is None:
+            exp.Next()
+            continue
+        try:
+            c = BRepAdaptor_Curve(e)
+            mid = 0.5 * (c.FirstParameter() + c.LastParameter())
+            p = c.Value(mid)
+            dp = c.DN(mid, 1)
+            t = [dp.X(), dp.Y(), dp.Z()]
+            props = GProp_GProps()
+            BRepGProp.LinearProperties_s(e, props)
+            length = abs(props.Mass())
+        except Exception:
+            exp.Next()
+            continue
+        if length < min_len:
+            exp.Next()
+            continue
+        t2 = [v * o1 for v in t]
+        cr = [n1[1] * n2[2] - n1[2] * n2[1],
+              n1[2] * n2[0] - n1[0] * n2[2],
+              n1[0] * n2[1] - n1[1] * n2[0]]
+        s_val = sum(cr[i] * t2[i] for i in range(3))
+        if s_val <= 0:
+            exp.Next()
+            continue
+        out.append(Feature(type="convex_edge", id=f"convex_{len(out)}",
+                           measurements={"angle_deg": round(ang, 1),
+                                         "length_mm": round(length, 2),
+                                         "p": [round(p.X(), 2), round(p.Y(), 2), round(p.Z(), 2)]},
+                           confidence=0.85))
+        exp.Next()
