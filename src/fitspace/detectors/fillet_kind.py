@@ -4,13 +4,16 @@
 判据：圆角面的**轴线位置**在实体内部还是外部。
 - 轴线在材料内 → 凸圆角（外圆角）
 - 轴线在材料外 → 凹圆角（内圆角）
+
+性能：分类点按 (实体, 坐标) 去重（同一轴线的多个面片只算一次），
+且先做实体包围盒快速判外。
 """
 from __future__ import annotations
 
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier
 from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Torus
-from OCP.TopAbs import TopAbs_FACE, TopAbs_IN, TopAbs_OUT
+from OCP.TopAbs import TopAbs_FACE, TopAbs_IN
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS
 from OCP.gp import gp_Pnt
@@ -18,7 +21,6 @@ from OCP.gp import gp_Pnt
 from ..features import Feature
 from .base import register
 from .fillets import fillet_radii
-from .walls import wall_default, wall_thickness
 
 
 def _faces_in_order(shape):
@@ -30,18 +32,46 @@ def _faces_in_order(shape):
     return out
 
 
+def _axis_of(surf):
+    if surf.GetType() == GeomAbs_Cylinder:
+        return surf.Cylinder().Axis()
+    if surf.GetType() == GeomAbs_Torus:
+        return surf.Torus().Axis()
+    return None
+
+
+def _kind_point(surf, bb):
+    """轴线定位点在面中心投影处；返回 gp_Pnt 或 None。"""
+    ax = _axis_of(surf)
+    if ax is None or not bb:
+        return None
+    p = ax.Location()
+    d = ax.Direction()
+    cx = (bb[0] + bb[3]) / 2.0
+    cy = (bb[1] + bb[4]) / 2.0
+    cz = (bb[2] + bb[5]) / 2.0
+    t = (cx - p.X()) * d.X() + (cy - p.Y()) * d.Y() + (cz - p.Z()) * d.Z()
+    return gp_Pnt(p.X() + t * d.X(), p.Y() + t * d.Y(), p.Z() + t * d.Z())
+
+
+def _in_bbox(bb, p, margin=1e-6):
+    if not bb:
+        return True
+    return (bb[0] - margin <= p.X() <= bb[3] + margin
+            and bb[1] - margin <= p.Y() <= bb[4] + margin
+            and bb[2] - margin <= p.Z() <= bb[5] + margin)
+
+
 @register("fillet.kind")
 def fillet_kind(shape, params: dict) -> list[Feature]:
     from OCP.TopAbs import TopAbs_SOLID
-    from OCP.TopExp import TopExp_Explorer
-    from .topo import shape_bbox
-    from .walls import wall_thickness
+
+    from .topo import face_bbox, face_solid_map, shape_bbox
+    from .walls import wall_default, wall_thickness
 
     feats = list(fillet_radii(shape, {}))
     faces = _faces_in_order(shape)
-    clf = BRepClass3d_SolidClassifier(shape)
 
-    # 每个实体单独分类：邻件会被整体分类器误判；同时拿到每个实体的板厚
     scast = (getattr(TopoDS, "Solid_s", None) or TopoDS.Solid)
     solids = []
     se = TopExp_Explorer(shape, TopAbs_SOLID)
@@ -50,85 +80,91 @@ def fillet_kind(shape, params: dict) -> list[Feature]:
         se.Next()
     units = solids if len(solids) > 1 else [shape]
 
-    # 面 → 实体索引：用拓扑遍历顺序分组（O(F)），避免逐面 IsSame 的 O(F²)
-    from .topo import face_solid_map
     face_solid = face_solid_map(shape)
-
-    # 每个实体一个分类器（避免逐特征构造）
     clfs = [BRepClass3d_SolidClassifier(u) for u in units]
+    unit_bb = [shape_bbox(u) for u in units]
     _bbox_cache = {}
 
     def _bb(fi):
         if fi not in _bbox_cache:
-            from .topo import face_bbox
             _bbox_cache[fi] = face_bbox(faces[fi])
         return _bbox_cache[fi]
 
-    # 每个实体的板厚
-    wall_feats = wall_thickness(shape, {})
-    solid_t = {}
-    for wf in wall_feats:
-        if wf.type == "wall" and wf.id.startswith("wall_") and wf.id != "wall.summary":
-            solid_t[int(wf.id.split("_")[1])] = wf.measurements.get("mode_mm") or wf.measurements.get("p05_mm")
-
-    out: list[Feature] = []
+    # ---- 第一遍：收集分类点（按 实体+坐标 去重） ----
+    cand = []          # [(fi, unit_idx, kind_point, surf, bb)]
+    uniq = {}          # key -> True（待分类）
     for f in feats:
         if f.type != "fillet" or f.confidence <= 0:
             continue
         fi = f.source_faces[0] if f.source_faces else None
         if fi is None:
             continue
-        unit_idx = face_solid.get(fi)
-        unit_clf = clfs[unit_idx] if unit_idx is not None else clf
+        k = face_solid.get(fi)
+        if k is None:
+            continue
         try:
             surf = BRepAdaptor_Surface(faces[fi])
-            if surf.GetType() == GeomAbs_Cylinder:
-                p = surf.Cylinder().Axis().Location()
-            elif surf.GetType() == GeomAbs_Torus:
-                p = surf.Torus().Axis().Location()
-            else:
-                continue
-            # 轴线定位点可能落在边界上；取面中心在轴线上的投影点再分类
-            try:
-                bb = _bb(fi)
-                if bb:
-                    cx = (bb[0] + bb[3]) / 2.0
-                    cy = (bb[1] + bb[4]) / 2.0
-                    cz = (bb[2] + bb[5]) / 2.0
-                    dx = (surf.Cylinder().Axis().Direction().X() if surf.GetType() == GeomAbs_Cylinder
-                          else surf.Torus().Axis().Direction().X())
-                    dy = (surf.Cylinder().Axis().Direction().Y() if surf.GetType() == GeomAbs_Cylinder
-                          else surf.Torus().Axis().Direction().Y())
-                    dz = (surf.Cylinder().Axis().Direction().Z() if surf.GetType() == GeomAbs_Cylinder
-                          else surf.Torus().Axis().Direction().Z())
-                    t = (cx - p.X()) * dx + (cy - p.Y()) * dy + (cz - p.Z()) * dz
-                    p = gp_Pnt(p.X() + t * dx, p.Y() + t * dy, p.Z() + t * dz)
-            except Exception:
-                pass
-            unit_clf.Perform(gp_Pnt(p.X(), p.Y(), p.Z()), 1e-6)
-            st = unit_clf.State()
         except Exception:
             continue
-        kind = "convex" if st == TopAbs_IN else ("concave" if st == TopAbs_OUT else "on")
+        bb = _bb(fi)
+        p = _kind_point(surf, bb)
+        cand.append((fi, k, p, surf, bb))
+        if p is not None:
+            key = (k, round(p.X(), 4), round(p.Y(), 4), round(p.Z(), 4))
+            uniq[key] = p
+
+    # ---- 第二遍：只分类去重后的点 ----
+    kind_of = {}
+    for (k, rx, ry, rz), p in uniq.items():
+        if not _in_bbox(unit_bb[k], p):
+            kind_of[(k, rx, ry, rz)] = "concave"   # 在实体包围盒外 → 材料外部
+            continue
+        try:
+            clfs[k].Perform(p, 1e-6)
+            st = clfs[k].State()
+        except Exception:
+            continue
+        kind_of[(k, rx, ry, rz)] = "convex" if st == TopAbs_IN else "concave"
+
+    # ---- 第三遍：组装特征 ----
+    wall_feats = wall_thickness(shape, {})
+    solid_t = {}
+    for wf in wall_feats:
+        if wf.type == "wall" and wf.id.startswith("wall_") and wf.id != "wall.summary":
+            try:
+                solid_t[int(wf.id.split("_")[1])] = (
+                    wf.measurements.get("mode_mm") or wf.measurements.get("p05_mm"))
+            except Exception:
+                pass
+
+    out: list[Feature] = []
+    for fi, k, p, surf, bb in cand:
+        if p is None:
+            continue
+        key = (k, round(p.X(), 4), round(p.Y(), 4), round(p.Z(), 4))
+        kind = kind_of.get(key)
+        if kind is None:
+            continue
         h = None
         try:
-            bb = _bb(fi)
-            if bb:
-                ax = surf.Cylinder().Axis().Direction() if surf.GetType() == GeomAbs_Cylinder else None
-                ext = [bb[i + 3] - bb[i] for i in range(3)]
-                if ax is not None:
+            ext = [bb[i + 3] - bb[i] for i in range(3)] if bb else None
+            if ext:
+                if surf.GetType() == GeomAbs_Cylinder:
+                    ax = surf.Cylinder().Axis().Direction()
                     axv = [ax.X(), ax.Y(), ax.Z()]
-                    k = max(range(3), key=lambda i: abs(axv[i]))
-                    h = round(ext[k], 2)
+                    h = round(ext[max(range(3), key=lambda i: abs(axv[i]))], 2)
                 else:
                     h = round(max(ext), 2)
         except Exception:
             h = None
         out.append(Feature(type="fillet_kind", id=f"fk_{len(out)}",
                            source_faces=[fi],
-                           measurements={"radius_mm": float(f.measurements["radius_mm"]),
-                                         "kind": kind, "height_mm": h,
-                                         "thickness_mm": solid_t.get(unit_idx)},
+                           measurements={"radius_mm": float(
+                               next((x.measurements["radius_mm"] for x in feats
+                                     if x.type == "fillet" and x.source_faces
+                                     and x.source_faces[0] == fi), 0.0)),
+                               "kind": kind, "height_mm": h,
+                               "thickness_mm": solid_t.get(k)},
                            confidence=0.8))
 
     t = None
