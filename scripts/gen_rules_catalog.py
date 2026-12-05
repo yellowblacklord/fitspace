@@ -264,7 +264,11 @@ def gen_receipt(stats, rows):
         "- `reports/rules-catalog.md` — 分方面规则清单",
         "- `reports/rules-catalog.html` — 可视化目录（含分布图，浏览器打开）",
         "- `reports/rules-catalog.png` — 分布图",
-        "- `reports/status-receipt.md` — 本回执",
+        "- `reports/status-receipt.md` — 本回执", "",
+        "## 六、性能（2026-12-05）", "",
+        "- CI 改为进程内批量执行：ci_rules 137.7s → 6.7s，ci_aspects 2~3min → 23.2s，全量 CI ~5 分钟 → 52.8s",
+        "- 瓶颈是 python 启动 + OCP 导入（1.02s/次 × 254 次），不是几何计算；换语言不解决，进程内执行才是杠杆",
+        "- 真实零件热点仍是 OCC 算法（壁厚 23s/舵轮），后续可批处理或按方面并行",
     ]
     open(os.path.join(REPORTS, "status-receipt.md"), "w", encoding="utf-8").write("\n".join(lines))
 
