@@ -21,7 +21,8 @@
         "DFM-128",
         "DFM-129",
         "DFM-130",
-        "DFM-131"
+        "DFM-131",
+        "DFM-132"
       ],
       "required_detectors": [
         "wall.thickness",

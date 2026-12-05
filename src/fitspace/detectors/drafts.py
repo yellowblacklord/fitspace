@@ -25,7 +25,7 @@ def _angle_deg(n, d):
 
 @register("draft.angle")
 def draft_angle(shape, params: dict) -> list[Feature]:
-    pull = params.get("pull_dir") or [0.0, 0.0, 1.0]
+    pull = params.get("pull_dir") or params.get("parting_dir") or [0.0, 0.0, 1.0]
     min_area = float(params.get("min_area_mm2", 1.0))
 
     feats = classify_faces(shape, {})
@@ -49,8 +49,14 @@ def draft_angle(shape, params: dict) -> list[Feature]:
                                          "bbox": (f.location or {}).get("bbox")},
                            confidence=1.0))
     drafts = [f.measurements["draft_deg"] for f in out]
+    try:
+        from .topo import shape_bbox
+        part_bbox = shape_bbox(shape)
+    except Exception:
+        part_bbox = None
     out.append(Feature(type="drafts.summary", id="drafts_summary",
                        measurements={"count": len(drafts), "min_draft_deg": min(drafts) if drafts else None,
-                                     "zero_draft_faces": sum(1 for d in drafts if d < 1.0)},
+                                     "zero_draft_faces": sum(1 for d in drafts if d < 1.0),
+                                     "bbox": [round(x, 3) for x in part_bbox] if part_bbox else None},
                        confidence=1.0))
     return out

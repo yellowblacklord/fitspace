@@ -970,6 +970,65 @@ def fit_nature(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     return out
 
 
+@evaluator("forging_draft")
+def forging_draft(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-132：模锻外斜度按 H/B、L/B 查表；内斜度需额外 +2°。"""
+    thr = (rule.get("thresholds") or {}).get("default", {})
+    bins = list(thr.get("HR_ratio_bins") or [1.0, 3.0, 4.5, 6.5])
+    tab_le = list(thr.get("outer_draft_deg_LB_le_1_5") or [5, 7, 10, 12, 15])
+    tab_gt = list(thr.get("outer_draft_deg_LB_gt_1_5") or [5, 5, 7, 10, 12])
+    inner_extra = float((thr.get("inner_extra_deg") or [2, 3])[0])
+    min_draft = float(thr.get("min_draft_deg", 3.0))
+    pull = ctx.get("parting_dir") or ctx.get("pull_dir") or [0.0, 0.0, 1.0]
+    bbox = None
+    for f in features:
+        if f.type == "drafts.summary":
+            bbox = f.measurements.get("bbox")
+            break
+    if not bbox:
+        return []
+    ext = [bbox[i + 3] - bbox[i] for i in range(3)]
+    k = max(range(3), key=lambda i: abs(pull[i]))
+    H = ext[k]
+    others = sorted(ext[i] for i in range(3) if i != k)
+    B, L = others[0], others[1]
+    if B <= 0:
+        return []
+    HB, LB = H / B, L / B
+    table = tab_gt if LB > 1.5 else tab_le
+    need = table[-1]
+    for i, lim in enumerate(bins):
+        if HB <= lim:
+            need = table[i]
+            break
+    need = max(float(need), min_draft)
+    bad = []
+    for f in features:
+        if f.type != "draft_face":
+            continue
+        d = float(f.measurements["draft_deg"])
+        if d + 1e-6 < need:
+            bad.append((d, float(f.measurements.get("area_mm2") or 0)))
+    if not bad:
+        return []
+    worst = min(bad, key=lambda x: x[0])
+    return [Finding(
+        rule=rule["id"], feature_id="forging_draft_faces",
+        severity=rule.get("severity", "major"),
+        message=(f"模锻斜度不足：{len(bad)} 个成型面低于表值 {need:.0f}°"
+                 f"（H/B={HB:.2f}，L/B={LB:.2f}；最差 {worst[0]:.1f}°）"),
+        measured={"H": round(H, 1), "B": round(B, 1), "L": round(L, 1),
+                  "HB": round(HB, 2), "LB": round(LB, 2),
+                  "required_deg": need, "bad_faces": len(bad),
+                  "worst_deg": round(worst[0], 2)},
+        threshold={"HR_ratio_bins": bins, "outer_deg": table,
+                   "inner_extra_deg": inner_extra, "rule_text": rule["verdict"]["fail_if"]},
+        location={},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
 @evaluator("axis_gap")
 def axis_gap(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """ASM-712：声明的零件对三向最小正间隙 ≥ 限值。"""

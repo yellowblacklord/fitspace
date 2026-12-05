@@ -20,7 +20,7 @@ IMPLEMENTED = {
     "CAND-304": "DFM-126", "CAND-308": "DFM-127", "CAND-309": "DFM-128",
     "CAND-109": "TOL-312", "CAND-110": "TOL-313",
     "CAND-305": "ASM-709", "CAND-306": "ASM-710", "CAND-307": "ASM-711",
-    "CAND-111": "ASM-712",
+    "CAND-111": "ASM-712", "CAND-210": "DFM-132",
 }
 REJECTED = {
     "CAND-203": "铸件圆角查表缺表数据",
