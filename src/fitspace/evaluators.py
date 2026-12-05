@@ -746,6 +746,82 @@ def max_gap(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     )]
 
 
+@evaluator("chamfer_by_d")
+def chamfer_by_d(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-122：未注倒角 C 按被倒角要素公称直径 D(d) 分档（手册表1-5-24）。"""
+    bins = (rule.get("thresholds") or {}).get("default", {}).get(
+        "D_bins_mm", [5, 30, 100, 250, 500, 1000])
+    cs = (rule.get("thresholds") or {}).get("default", {}).get(
+        "C_mm", [0.2, 0.5, 1, 2, 3, 4, 5])
+    tol = float(ctx.get("chamfer_tol_mm") or 0.05)
+    elems = ctx.get("chamfer_elements") or []
+    out: list[Finding] = []
+    for e in elems:
+        try:
+            d = float(e.get("diameter_mm"))
+            c = float(e.get("chamfer_mm"))
+        except Exception:
+            continue
+        need = cs[-1]
+        for i, lim in enumerate(bins):
+            if d <= float(lim):
+                need = float(cs[i])
+                break
+        if c + tol >= need:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f"chamfer_D{int(d)}",
+            severity=rule.get("severity", "minor"),
+            message=(f"要素 D{d:g}mm 的倒角 C{c:g} 小于手册表值 C{need:g}"),
+            measured={"diameter_mm": d, "chamfer_mm": c, "required_mm": need},
+            threshold={"D_bins_mm": bins, "C_mm": cs, "rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("fit_grade_step")
+def fit_grade_step(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-123：D≤500 且达 IT8 及更精时，孔比轴低一级（孔号=轴号+1）。"""
+    from . import fits
+
+    items = ctx.get("fits_declared") or []
+    out: list[Finding] = []
+    for it in items:
+        spec = it.get("fit")
+        if not spec:
+            continue
+        try:
+            p = fits.parse_fit(spec)
+        except Exception:
+            continue
+        if p["shaft_letter"] is None or p["shaft_grade"] is None:
+            continue
+        D = it.get("D_mm")
+        if D is not None and float(D) > 500:
+            continue
+        hg, sg = p["hole_grade"], p["shaft_grade"]
+        if sg > 8:
+            continue
+        if hg == sg + 1:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f"fit_{spec}",
+            severity=rule.get("severity", "major"),
+            message=(f"配合 {spec}：孔 IT{hg} / 轴 IT{sg}，同级或级差不对；"
+                     f"D≤500 且 ≤IT8 时应孔比轴低一级（如 H{sg+1}/{p['shaft_letter']}{sg}）"),
+            measured={"fit": spec, "hole_grade": hg, "shaft_grade": sg,
+                      "diameter_mm": D},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
 @evaluator("casting_min_wall")
 def casting_min_wall(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """DFM-120：铸件最小可浇铸壁厚按铸造方法/牌号取值。"""

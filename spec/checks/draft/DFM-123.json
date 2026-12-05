@@ -1,0 +1,59 @@
+{
+  "id": "DFM-123",
+  "title": "孔/轴等级级差：D≤500 且达 IT8 及更精时孔比轴低一级",
+  "category": "tolerance",
+  "applies_to": "declared_fit",
+  "evidence_required": [
+    "声明的配合符号",
+    "直径",
+    "孔/轴等级"
+  ],
+  "predicate": "声明配合的孔轴组合，在 D≤500mm 且轴等级 ≤IT8 时，孔应比轴低一级（孔号 = 轴号 + 1）；D>500 或 ≥IT9 时允许同级",
+  "verdict": {
+    "fail_if": "D≤500 且轴等级 ≤IT8 时孔号 ≠ 轴号+1",
+    "pass_if": "级差正确或不在适用范围",
+    "na_if": "未声明 fits_declared 或只有单边"
+  },
+  "counterexample": "D=20 用 H7/f7：孔轴同级，加工成本上升却无互换性收益；应 H8/f7 或 H7/f6。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第2篇第2章 · p.956 §2.2.1",
+    "quote": "D≤500 且公差等级 ≤IT8 时，孔比轴低一级",
+    "note": "级差规则；配合性质与偏差带需另查表"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "CNC",
+  "severity": "minor",
+  "evidence_spec": [
+    "配合",
+    "直径",
+    "等级"
+  ],
+  "detector": {
+    "name": "dims.bbox",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "fit_grade_step"
+  },
+  "requires": [
+    "fits_declared"
+  ],
+  "thresholds": {
+    "default": {
+      "max_diameter_mm": 500,
+      "max_grade": 8
+    }
+  },
+  "samples": {
+    "violating": "samples/DFM-123/bad.step",
+    "passing": "samples/DFM-123/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

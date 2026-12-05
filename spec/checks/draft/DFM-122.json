@@ -1,0 +1,74 @@
+{
+  "id": "DFM-122",
+  "title": "未注倒角按被倒角要素直径 D(d) 分档",
+  "category": "manufacturability",
+  "applies_to": "unnoted_chamfer_by_diameter",
+  "evidence_required": [
+    "要素公称直径",
+    "实际倒角 C",
+    "是否未注倒角"
+  ],
+  "predicate": "未注倒角（无特殊要求）的轴端/孔口/棱边，倒角 C 不应小于表值：D≤5→C0.2；>5~30→0.5；>30~100→1；>100~250→2；>250~500→3；>500~1000→4；>1000→5",
+  "verdict": {
+    "fail_if": "存在未注倒角要素的 C 小于表值",
+    "pass_if": "全部 C ≥ 表值",
+    "na_if": "未声明 chamfer_elements"
+  },
+  "counterexample": "φ300 轴端只倒 C0.5：装配导入时仍会啃伤孔口，按表应 C3。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第1篇第5章 · p.477 表1-5-24",
+    "quote": "D(d)≤5→C0.2；>5~30→0.5；>30~100→1；>100~250→2；>250~500→3；>500~1000→4；>1000→5",
+    "note": "与 SOP 口径（DFM-111 按零件外形分档）并存：本规则按要素直径，需显式声明要素"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "CNC",
+  "severity": "minor",
+  "evidence_spec": [
+    "要素直径",
+    "倒角",
+    "表值"
+  ],
+  "detector": {
+    "name": "dims.bbox",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "chamfer_by_d"
+  },
+  "requires": [
+    "chamfer_elements"
+  ],
+  "thresholds": {
+    "default": {
+      "D_bins_mm": [
+        5,
+        30,
+        100,
+        250,
+        500,
+        1000
+      ],
+      "C_mm": [
+        0.2,
+        0.5,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  },
+  "samples": {
+    "violating": "samples/DFM-122/bad.step",
+    "passing": "samples/DFM-122/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

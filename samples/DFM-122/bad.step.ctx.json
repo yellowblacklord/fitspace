@@ -1,0 +1,8 @@
+{
+ "chamfer_elements": [
+  {
+   "diameter_mm": 300,
+   "chamfer_mm": 0.5
+  }
+ ]
+}
