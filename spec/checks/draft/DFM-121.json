@@ -1,0 +1,72 @@
+{
+  "id": "DFM-121",
+  "title": "铸件结构斜度按拔模高度分档",
+  "category": "manufacturability",
+  "applies_to": "casting_draft",
+  "evidence_required": [
+    "成型面斜度",
+    "成型面高度",
+    "拔模方向"
+  ],
+  "predicate": "声明拔模方向后，成型面结构斜度应不小于按高度档的下限：h<25mm→11.5°（1:5）；25~500mm→3.0°（1:20）；h>500mm→1.0°（1:50）；有色金属 0.5°（1:100）",
+  "verdict": {
+    "fail_if": "成型面斜度小于对应高度档下限",
+    "pass_if": "全部 ≥ 档位下限",
+    "na_if": "未声明拔模方向（pull_dir）"
+  },
+  "counterexample": "h=100mm 的铸铁侧壁只有 1° 斜度：拔模拉伤、粘砂，模具寿命骤降；按表应 ≥3°。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第1篇第2章 · p.246 表1-2-12",
+    "quote": "1:5（11°30′）h<25；1:20（3°）h 25~500；1:50（1°）h>500；1:100（30′）有色金属",
+    "note": "默认取 1:20 一档；有色金属 1:100 可在上下文覆盖"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "casting",
+  "severity": "major",
+  "evidence_spec": [
+    "斜度",
+    "高度",
+    "方向"
+  ],
+  "detector": {
+    "name": "draft.angle",
+    "params": {
+      "pull_dir": [
+        0,
+        0,
+        1
+      ],
+      "min_area_mm2": 5
+    }
+  },
+  "detector_ctx": [
+    "pull_dir",
+    "min_area_mm2"
+  ],
+  "evaluator": {
+    "id": "casting_draft"
+  },
+  "requires": [
+    "casting_method",
+    "pull_dir"
+  ],
+  "thresholds": {
+    "by_height_mm": {
+      "lt25": 11.5,
+      "25_500": 3.0,
+      "gt500": 1.0
+    }
+  },
+  "samples": {
+    "violating": "samples/DFM-121/bad.step",
+    "passing": "samples/DFM-121/ok.step"
+  },
+  "precision_target": 0.9,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

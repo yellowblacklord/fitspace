@@ -45,7 +45,8 @@ def draft_angle(shape, params: dict) -> list[Feature]:
         draft = round(90.0 - a, 2)
         out.append(Feature(type="draft_face", id=f"draft_{len(out)}",
                            source_faces=f.source_faces,
-                           measurements={"draft_deg": draft, "area_mm2": area},
+                           measurements={"draft_deg": draft, "area_mm2": area,
+                                         "bbox": (f.location or {}).get("bbox")},
                            confidence=1.0))
     drafts = [f.measurements["draft_deg"] for f in out]
     out.append(Feature(type="drafts.summary", id="drafts_summary",

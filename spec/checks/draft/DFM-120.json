@@ -1,0 +1,76 @@
+{
+  "id": "DFM-120",
+  "title": "铸件最小可浇铸壁厚按铸造方法/牌号取值",
+  "category": "manufacturability",
+  "applies_to": "casting_wall",
+  "evidence_required": [
+    "局部壁厚 p05",
+    "铸造方法",
+    "合金牌号"
+  ],
+  "predicate": "声明为铸件后，局部壁厚不得小于该铸造方法+合金的最小可浇铸壁厚：砂型铸钢 8mm；灰铸铁/球铁 5mm（HT200 6~8mm、HT300 15mm）；可锻铸铁 3mm",
+  "verdict": {
+    "fail_if": "局部壁厚 p05 小于所声明铸造方法/牌号的下限",
+    "pass_if": "壁厚 ≥ 下限",
+    "na_if": "未声明铸造方法或牌号"
+  },
+  "counterexample": "砂型 HT200 铸件壁厚 4mm：浇不足、冷隔，铸件报废；按表应 ≥6mm。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第1篇第2章 · p.246",
+    "quote": "最小可浇铸的壁厚、铸钢为 8mm；灰铸铁和球墨铸铁为 5mm",
+    "note": "牌号分档见 p.243 注（HT200 6~8mm）"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "casting",
+  "severity": "major",
+  "evidence_spec": [
+    "壁厚",
+    "方法",
+    "牌号"
+  ],
+  "detector": {
+    "name": "wall.thickness",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "casting_min_wall"
+  },
+  "requires": [
+    "casting_method",
+    "material_grade"
+  ],
+  "detector_ctx": [
+    "casting_method",
+    "material_grade",
+    "min_wall_mm"
+  ],
+  "thresholds": {
+    "default": {
+      "casting_steel_sand": 8.0,
+      "casting_gray_iron": 5.0,
+      "casting_ductile_iron": 5.0,
+      "casting_malleable_iron": 3.0,
+      "casting": 5.0,
+      "casting_gray_iron_by_grade": {
+        "HT100": 4,
+        "HT150": 4,
+        "HT200": 6,
+        "HT250": 8,
+        "HT300": 15,
+        "HT350": 15
+      }
+    }
+  },
+  "samples": {
+    "violating": "samples/DFM-120/bad.step",
+    "passing": "samples/DFM-120/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

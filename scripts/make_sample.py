@@ -871,6 +871,59 @@ def make_asm_708():
     print(f"[ok] {base}/{{bad,ok}}.step (+ .ctx.json)")
 
 
+def make_dfm_120():
+    base = os.path.join(ROOT, "samples", "DFM-120")
+    ctx = {"process": "casting", "casting_method": "gray_iron", "material_grade": "HT200"}
+    for name, t in (("bad", 4.0), ("ok", 8.0)):
+        write_step(BRepPrimAPI_MakeBox(100, 100, t).Shape(), os.path.join(base, f"{name}.step"))
+        with open(os.path.join(base, f"{name}.step.ctx.json"), "w", encoding="utf-8") as f:
+            json.dump(ctx, f, ensure_ascii=False, indent=1)
+    print(f"[ok] {base}/{{bad,ok}}.step (+ .ctx.json)")
+
+
+def _frustum(outer, inset, h):
+    from OCP.BRepBuilderAPI import (BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeFace,
+                                    BRepBuilderAPI_Sewing, BRepBuilderAPI_MakeSolid)
+    from OCP.TopAbs import TopAbs_SHELL
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopoDS import TopoDS
+    from OCP.gp import gp_Pnt as P
+    half, half_t, hh = outer / 2.0, outer / 2.0 - inset, float(h)
+    bot = [(-half, -half, 0.0), (half, -half, 0.0), (half, half, 0.0), (-half, half, 0.0)]
+    top = [(-half_t, -half_t, hh), (half_t, -half_t, hh), (half_t, half_t, hh), (-half_t, half_t, hh)]
+    def quad(pts):
+        poly = BRepBuilderAPI_MakePolygon()
+        for q in pts:
+            poly.Add(P(*q))
+        poly.Close()
+        return BRepBuilderAPI_MakeFace(poly.Wire()).Face()
+    faces = [quad(list(reversed(bot))), quad(top)]
+    for k in range(4):
+        j = (k + 1) % 4
+        faces.append(quad([bot[k], bot[j], top[j], top[k]]))
+    sew = BRepBuilderAPI_Sewing(1e-6)
+    for f in faces:
+        sew.Add(f)
+    sew.Perform()
+    shell = None
+    exp = TopExp_Explorer(sew.SewedShape(), TopAbs_SHELL)
+    while exp.More():
+        shell = (getattr(TopoDS, "Shell_s", None) or TopoDS.Shell)(exp.Current())
+        break
+    return BRepBuilderAPI_MakeSolid(shell).Solid()
+
+
+def make_dfm_121():
+    base = os.path.join(ROOT, "samples", "DFM-121")
+    ctx = {"process": "casting", "casting_method": "gray_iron", "pull_dir": [0, 0, 1]}
+    # h=100：两侧内收 2.6mm≈1.5°（bad，需 ≥3°）；6.1mm≈3.5°（ok）
+    for name, top in (("bad", 2.6), ("ok", 6.1)):
+        write_step(_frustum(100.0, top, 100.0), os.path.join(base, f"{name}.step"))
+        with open(os.path.join(base, f"{name}.step.ctx.json"), "w", encoding="utf-8") as f:
+            json.dump(ctx, f, ensure_ascii=False, indent=1)
+    print(f"[ok] {base}/{{bad,ok}}.step (+ .ctx.json)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rule", default="DFM-101")
@@ -886,7 +939,7 @@ def main():
                 "AM-604": make_am_604, "ASM-701": make_asm_701,
                 "ASM-702": make_asm_702, "ASM-703": make_asm_703,
                 "SHM-501": make_shm_501, "SHM-504": make_shm_504,
-                "PLA-401": make_pla_401, "PLA-402": make_pla_402, "PLA-405": make_pla_405, "PLA-406": make_pla_406, "PLA-404": make_pla_404, "DFA-203": make_dfa_203, "DFM-005": make_dfm_005, "DFM-109": make_dfm_109, "DFA-205": make_dfa_205, "DFM-104": make_dfm_104, "DFM-001": make_dfm_001, "DFM-108": make_dfm_108, "DFA-206": make_dfa_206, "DFM-002": make_dfm_002, "DFA-207": make_dfa_207, "DFM-004": make_dfm_004, "DFM-111": make_dfm_111, "ASM-704": make_asm_704, "ASM-705": make_asm_705, "DFM-112": make_dfm_112, "ASM-706": make_asm_706, "DFM-113": make_dfm_113, "ASM-707": make_asm_707, "ASM-708": make_asm_708}
+                "PLA-401": make_pla_401, "PLA-402": make_pla_402, "PLA-405": make_pla_405, "PLA-406": make_pla_406, "PLA-404": make_pla_404, "DFA-203": make_dfa_203, "DFM-005": make_dfm_005, "DFM-109": make_dfm_109, "DFA-205": make_dfa_205, "DFM-104": make_dfm_104, "DFM-001": make_dfm_001, "DFM-108": make_dfm_108, "DFA-206": make_dfa_206, "DFM-002": make_dfm_002, "DFA-207": make_dfa_207, "DFM-004": make_dfm_004, "DFM-111": make_dfm_111, "ASM-704": make_asm_704, "ASM-705": make_asm_705, "DFM-112": make_dfm_112, "ASM-706": make_asm_706, "DFM-113": make_dfm_113, "ASM-707": make_asm_707, "ASM-708": make_asm_708, "DFM-120": make_dfm_120, "DFM-121": make_dfm_121}
     fn = builders.get(a.rule)
     if not fn:
         print("暂不支持该规则"); return 1

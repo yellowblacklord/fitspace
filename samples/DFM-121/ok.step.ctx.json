@@ -1,0 +1,9 @@
+{
+ "process": "casting",
+ "pull_dir": [
+  0,
+  0,
+  1
+ ],
+ "casting_method": "gray_iron"
+}

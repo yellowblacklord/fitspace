@@ -746,6 +746,92 @@ def max_gap(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     )]
 
 
+@evaluator("casting_min_wall")
+def casting_min_wall(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-120：铸件最小可浇铸壁厚按铸造方法/牌号取值。"""
+    method = (ctx.get("casting_method") or "sand").lower()
+    grade = (ctx.get("material_grade") or "").upper()
+    table = (rule.get("thresholds") or {}).get("default", {})
+    need = None
+    if method in ("steel", "casting_steel", "sand_steel"):
+        need = float(table.get("casting_steel_sand", 8.0))
+    elif method in ("gray_iron", "ht", "casting_gray_iron"):
+        by = table.get("casting_gray_iron_by_grade") or {
+            "HT100": 4, "HT150": 4, "HT200": 6, "HT250": 8, "HT300": 15, "HT350": 15}
+        need = float(by.get(grade) or table.get("casting_gray_iron", 5.0))
+    elif method in ("ductile_iron", "qt"):
+        need = float(table.get("casting_ductile_iron", 5.0))
+    elif method in ("malleable_iron", "kt"):
+        need = float(table.get("casting_malleable_iron", 3.0))
+    if need is None:
+        need = float(ctx.get("min_wall_mm") or table.get("casting", 5.0))
+    out: list[Finding] = []
+    for f in features:
+        if f.type != "wall" or f.id == "wall.summary" or f.confidence <= 0:
+            continue
+        m = f.measurements
+        wall = float(m.get("p05_mm") or m.get("min_mm") or 0)
+        if wall <= 0 or wall + 1e-6 >= need:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
+            message=(f"局部壁厚 {wall}mm 小于 {method}/{grade or '默认'} 的最小可浇铸壁厚 {need}mm"),
+            measured={"wall_p05_mm": wall, "wall_min_mm": m.get("min_mm"),
+                      "casting_method": method, "material_grade": grade},
+            threshold={"min_wall_mm": need, "rule_text": rule["verdict"]["fail_if"]},
+            location={},
+            evidence={"source": rule.get("source", {}),
+                      "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("casting_draft")
+def casting_draft(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-121：铸件结构斜度按拔模高度分档（h<25→11.5°，25~500→3°，>500→1°）。"""
+    pull = ctx.get("pull_dir") or [0.0, 0.0, 1.0]
+    table = (rule.get("thresholds") or {}).get("by_height_mm") or {
+        "lt25": 11.5, "25_500": 3.0, "gt500": 1.0}
+    min_area = float(ctx.get("min_area_mm2") or 5.0)
+    bad = []
+    for f in features:
+        if f.type != "draft_face":
+            continue
+        m = f.measurements
+        area = float(m.get("area_mm2") or 0)
+        if area < min_area:
+            continue
+        bb = m.get("bbox")
+        h = None
+        if bb and len(bb) == 6:
+            ext = [bb[i + 3] - bb[i] for i in range(3)]
+            k = max(range(3), key=lambda i: abs(pull[i]))
+            h = ext[k]
+        if h is None:
+            continue
+        need = float(table["lt25"]) if h < 25 else (float(table["25_500"]) if h <= 500 else float(table["gt500"]))
+        draft = float(m["draft_deg"])
+        if draft + 1e-6 >= need:
+            continue
+        bad.append((draft, h, need, f))
+    if not bad:
+        return []
+    worst = min(bad, key=lambda x: x[0] - x[2])
+    faces = sorted({fi for _, _, _, f in bad for fi in f.source_faces})
+    return [Finding(
+        rule=rule["id"], feature_id="casting_draft_faces",
+        severity=rule.get("severity", "major"),
+        message=(f"存在 {len(bad)} 个成型面斜度不足（最差 {worst[0]:.1f}°，"
+                 f"高 {worst[1]:.0f}mm 需 ≥{worst[2]:.1f}°），共 {len(faces)} 个面"),
+        measured={"bad_faces": len(bad), "worst_draft_deg": round(worst[0], 2),
+                  "worst_height_mm": round(worst[1], 1), "required_deg": worst[2]},
+        threshold={"by_height_mm": table, "rule_text": rule["verdict"]["fail_if"]},
+        location={"source_faces": faces},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
 @evaluator("column_bracket")
 def column_bracket(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """ASM-708：立柱最小截面应按长度分档。"""
