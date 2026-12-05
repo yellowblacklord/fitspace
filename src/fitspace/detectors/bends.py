@@ -42,13 +42,12 @@ def _edge_key(e):
 @register("bend.radius")
 def bend_radius(shape, params: dict) -> list[Feature]:
     """折弯面 + 板厚（材料折弯半径下限需要 T）。"""
-    from .walls import wall_thickness
+    from .walls import wall_default, wall_thickness
     out = detect_bends(shape, params)
     t = params.get("thickness_mm")
     if t is None:
-        wf = wall_thickness(shape, {})
-        if wf and wf[0].confidence > 0:
-            mm = wf[0].measurements
+        mm, conf = wall_default(wall_thickness(shape, {}))
+        if conf > 0:
             t = mm.get("p05_mm") or mm.get("median_mm")
     out.append(Feature(type="bend_context", id="bend_context",
                        measurements={"thickness_mm": round(float(t), 3) if t else None},
@@ -60,7 +59,7 @@ def bend_radius(shape, params: dict) -> list[Feature]:
 def bend_height(shape, params: dict) -> list[Feature]:
     """每个折弯相邻平直翻边的高度 H（从折弯轴线到翻边最远点的距离 − R）。"""
     from .topo import face_bbox
-    from .walls import wall_thickness
+    from .walls import wall_default, wall_thickness
 
     bends = detect_bends(shape, params)
     faces = _faces_in_order(shape)
@@ -130,9 +129,8 @@ def bend_height(shape, params: dict) -> list[Feature]:
                                confidence=0.8))
 
     t = None
-    wf = wall_thickness(shape, {})
-    if wf and wf[0].confidence > 0:
-        mm = wf[0].measurements
+    mm, conf = wall_default(wall_thickness(shape, {}))
+    if conf > 0:
         t = mm.get("p05_mm") or mm.get("median_mm")
     out.append(Feature(type="bend_context", id="bend_context",
                        measurements={"thickness_mm": round(float(t), 3) if t else None},

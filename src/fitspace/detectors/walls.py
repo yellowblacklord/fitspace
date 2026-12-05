@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
-"""wall.thickness：局部壁厚（射线测厚，按面积加权统计）。
+"""wall.thickness：局部壁厚（射线测厚，按面积加权统计，**按实体分别统计**）。
 
-对每个三角面片，从质心沿 −法向打射线，第一个交点距离即局部壁厚。
-统计量按**三角面片面积加权**——否则大平面和窄侧面权重相同，分位数会被侧面污染。
+对每个实体的每个平面三角面片，从质心沿 −法向打射线，第一个交点距离即局部壁厚。
+统计量按三角面片面积加权；每实体单独输出一条 wall 特征，末尾给全局 wall.summary。
+
+装配体必须按实体分别统计：否则不同零件的厚度会混进同一个众数。
 """
 from __future__ import annotations
 
@@ -10,10 +12,11 @@ import math
 
 from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Surface
+from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
 from OCP.GeomAbs import GeomAbs_Plane
 from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
-from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
+from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED, TopAbs_SOLID
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS
@@ -47,21 +50,37 @@ def _mode(pairs, step=0.1):
     return max(hist.items(), key=lambda kv: kv[1])[0] if hist else None
 
 
-@register("wall.thickness")
-def wall_thickness(shape, params: dict) -> list[Feature]:
-    lin = float(params.get("deflection", 0.05))
-    ang = float(params.get("angular", 0.3))
-    # 在副本上网格化：直接网格化会让包围盒被撑大，影响后续尺寸判定
-    from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
-    try:
-        shape = BRepBuilderAPI_Copy(shape, True).Shape()
-    except Exception:
-        pass
-    BRepMesh_IncrementalMesh(shape, lin, False, ang, True)
+def _stats(pairs):
+    if not pairs:
+        return None
+    mode = _mode(pairs)
+    used = [(v, w) for v, w in pairs if v <= 3.0 * mode] if mode else pairs
+    if not used:
+        used = pairs
+    total_w = sum(w for _, w in used) or 1.0
+    thin = [(v, w) for v, w in used if mode and v < 0.8 * mode]
+    thin_frac = sum(w for _, w in thin) / total_w
+    thin_mm = (_wq(thin, 0.5) if thin_frac >= 0.05 and thin else None)
+    return {
+        "samples": len(pairs), "used": len(used),
+        "mode_mm": round(mode, 3) if mode else None,
+        "min_mm": round(min(v for v, _ in used), 3),
+        "p05_mm": round(_wq(used, 0.05), 3),
+        "p10_mm": round(_wq(used, 0.10), 3),
+        "median_mm": round(_wq(used, 0.50), 3),
+        "p90_mm": round(_wq(used, 0.90), 3),
+        "p95_mm": round(_wq(used, 0.95), 3),
+        "max_mm": round(max(v for v, _ in used), 3),
+        "thin_mm": round(thin_mm, 3) if thin_mm else None,
+        "thin_area_frac": round(thin_frac, 3),
+    }
 
+
+def _samples_of(shape, lin, ang):
+    """返回 [(厚度, 三角面积)]；shape 会被网格化（调用方负责传副本）。"""
+    BRepMesh_IncrementalMesh(shape, lin, False, ang, True)
     inter = IntCurvesFace_ShapeIntersector()
     inter.Load(shape, 1e-6)
-
     cast = (getattr(TopoDS, "Face_s", None) or TopoDS.Face)
     pairs: list[tuple[float, float]] = []
     exp = TopExp_Explorer(shape, TopAbs_FACE)
@@ -105,33 +124,76 @@ def wall_thickness(shape, params: dict) -> list[Feature]:
                 continue
             pairs.append((d, area))
         exp.Next()
+    return pairs
 
-    if not pairs:
-        return [Feature(type="wall", id="wall_0", measurements={"samples": 0},
-                        confidence=0.0, reason="无有效测厚采样")]
 
-    # 先用众数定基准壁厚，剔除“跨长度”的长射线（侧面的 60mm 之类）
-    mode = _mode(pairs)
-    used = [(v, w) for v, w in pairs if v <= 3.0 * mode] if mode else pairs
-    if not used:
-        used = pairs
+_MEMO: dict = {}
 
-    # 次峰：明显薄于主壁厚的采样簇（加强筋/薄壁的厚度特征）
-    total_w = sum(w for _, w in used) or 1.0
-    thin = [(v, w) for v, w in used if v < 0.8 * mode] if mode else []
-    thin_frac = sum(w for _, w in thin) / total_w
-    thin_mm = (_wq(thin, 0.5) if thin_frac >= 0.05 and thin else None)
 
-    return [Feature(type="wall", id="wall_0",
-                    measurements={"samples": len(pairs), "used": len(used),
-                                  "mode_mm": round(mode, 3) if mode else None,
-                                  "min_mm": round(min(v for v, _ in used), 3),
-                                  "p05_mm": round(_wq(used, 0.05), 3),
-                                  "p10_mm": round(_wq(used, 0.10), 3),
-                                  "median_mm": round(_wq(used, 0.50), 3),
-                                  "p90_mm": round(_wq(used, 0.90), 3),
-                                  "p95_mm": round(_wq(used, 0.95), 3),
-                                  "max_mm": round(max(v for v, _ in used), 3),
-                                  "thin_mm": round(thin_mm, 3) if thin_mm else None,
-                                  "thin_area_frac": round(thin_frac, 3)},
-                    confidence=0.8)]
+@register("wall.thickness")
+def wall_thickness(shape, params: dict) -> list[Feature]:
+    lin = float(params.get("deflection", 0.05))
+    ang = float(params.get("angular", 0.3))
+    # 进程内缓存：同一 shape 被多个检测器内部调用时只算一次
+    key = (id(shape), lin, ang)
+    if key in _MEMO:
+        return _MEMO[key]
+    _MEMO[key] = _compute(shape, lin, ang)
+    return _MEMO[key]
+
+
+def _compute(shape, lin, ang) -> list[Feature]:
+
+    # 在副本上网格化，避免撑大包围盒
+    try:
+        work = BRepBuilderAPI_Copy(shape, True).Shape()
+    except Exception:
+        work = shape
+
+    scast = (getattr(TopoDS, "Solid_s", None) or TopoDS.Solid)
+    solids = []
+    se = TopExp_Explorer(work, TopAbs_SOLID)
+    while se.More():
+        solids.append(scast(se.Current()))
+        se.Next()
+    units = solids if len(solids) > 1 else [work]
+
+    out: list[Feature] = []
+    all_pairs: list[tuple[float, float]] = []
+    for i, unit in enumerate(units):
+        pairs = _samples_of(unit, lin, ang)
+        all_pairs.extend(pairs)
+        st = _stats(pairs)
+        if st is None:
+            out.append(Feature(type="wall", id=f"wall_{i}",
+                               measurements={"solid": i, "samples": 0,
+                                             "reason": "无有效测厚采样"},
+                               confidence=0.0))
+            continue
+        st["solid"] = i
+        out.append(Feature(type="wall", id=f"wall_{i}", measurements=st, confidence=0.8))
+
+    st = _stats(all_pairs)
+    if st is None:
+        out.append(Feature(type="wall", id="wall.summary",
+                           measurements={"samples": 0, "solids": len(units)},
+                           confidence=0.0))
+        return out
+    st["solids"] = len(units)
+    st["solid_modes"] = [f.measurements.get("mode_mm") for f in out if f.type == "wall"]
+    out.append(Feature(type="wall", id="wall.summary", measurements=st, confidence=0.8))
+    return out
+
+
+def wall_default(feats):
+    """给需要"一个代表板厚"的调用方：优先取全局 summary。
+
+    返回 (measurements, confidence)。
+    """
+    for f in feats:
+        if f.type == "wall" and f.id == "wall.summary":
+            return f.measurements, f.confidence
+    for f in feats:
+        if f.type == "wall":
+            return f.measurements, f.confidence
+    return {}, 0.0

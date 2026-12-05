@@ -21,7 +21,7 @@ from OCP.gp import gp_Pnt
 from ..features import Feature
 from .base import register
 from .topo import face_bbox, shape_bbox
-from .walls import wall_thickness
+from .walls import wall_default, wall_thickness
 
 
 @register("boss.detect")
@@ -70,9 +70,8 @@ def boss_detect(shape, params: dict) -> list[Feature]:
         exp.Next()
 
     t = None
-    wf = wall_thickness(shape, {})
-    if wf and wf[0].confidence > 0:
-        mm = wf[0].measurements
+    mm, conf = wall_default(wall_thickness(shape, {}))
+    if conf > 0:
         t = mm.get("mode_mm") or mm.get("p05_mm")
     out.append(Feature(type="boss_context", id="boss_context",
                        measurements={"thickness_mm": round(float(t), 3) if t else None},

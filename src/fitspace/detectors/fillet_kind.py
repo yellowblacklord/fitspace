@@ -18,7 +18,7 @@ from OCP.gp import gp_Pnt
 from ..features import Feature
 from .base import register
 from .fillets import fillet_radii
-from .walls import wall_thickness
+from .walls import wall_default, wall_thickness
 
 
 def _faces_in_order(shape):
@@ -32,9 +32,43 @@ def _faces_in_order(shape):
 
 @register("fillet.kind")
 def fillet_kind(shape, params: dict) -> list[Feature]:
+    from OCP.TopAbs import TopAbs_SOLID
+    from OCP.TopExp import TopExp_Explorer
+    from .topo import shape_bbox
+    from .walls import wall_thickness
+
     feats = list(fillet_radii(shape, {}))
     faces = _faces_in_order(shape)
     clf = BRepClass3d_SolidClassifier(shape)
+
+    # 每个实体单独分类：邻件会被整体分类器误判；同时拿到每个实体的板厚
+    scast = (getattr(TopoDS, "Solid_s", None) or TopoDS.Solid)
+    solids = []
+    se = TopExp_Explorer(shape, TopAbs_SOLID)
+    while se.More():
+        solids.append(scast(se.Current()))
+        se.Next()
+    units = solids if len(solids) > 1 else [shape]
+
+    # 面 → 实体索引（按 IsSame 匹配）
+    face_index = {id(f): i for i, f in enumerate(faces)}
+    face_solid = {}
+    for k, unit in enumerate(units):
+        fexp = TopExp_Explorer(unit, TopAbs_FACE)
+        while fexp.More():
+            fk = (getattr(TopoDS, "Face_s", None) or TopoDS.Face)(fexp.Current())
+            for i, f in enumerate(faces):
+                if f.IsSame(fk):
+                    face_solid[i] = k
+                    break
+            fexp.Next()
+
+    # 每个实体的板厚
+    wall_feats = wall_thickness(shape, {})
+    solid_t = {}
+    for wf in wall_feats:
+        if wf.type == "wall" and wf.id.startswith("wall_") and wf.id != "wall.summary":
+            solid_t[int(wf.id.split("_")[1])] = wf.measurements.get("mode_mm") or wf.measurements.get("p05_mm")
 
     out: list[Feature] = []
     for f in feats:
@@ -43,6 +77,8 @@ def fillet_kind(shape, params: dict) -> list[Feature]:
         fi = f.source_faces[0] if f.source_faces else None
         if fi is None:
             continue
+        unit_idx = face_solid.get(fi)
+        unit_clf = BRepClass3d_SolidClassifier(units[unit_idx]) if unit_idx is not None else clf
         try:
             surf = BRepAdaptor_Surface(faces[fi])
             if surf.GetType() == GeomAbs_Cylinder:
@@ -69,8 +105,8 @@ def fillet_kind(shape, params: dict) -> list[Feature]:
                     p = gp_Pnt(p.X() + t * dx, p.Y() + t * dy, p.Z() + t * dz)
             except Exception:
                 pass
-            clf.Perform(gp_Pnt(p.X(), p.Y(), p.Z()), 1e-6)
-            st = clf.State()
+            unit_clf.Perform(gp_Pnt(p.X(), p.Y(), p.Z()), 1e-6)
+            st = unit_clf.State()
         except Exception:
             continue
         kind = "convex" if st == TopAbs_IN else ("concave" if st == TopAbs_OUT else "on")
@@ -92,13 +128,13 @@ def fillet_kind(shape, params: dict) -> list[Feature]:
         out.append(Feature(type="fillet_kind", id=f"fk_{len(out)}",
                            source_faces=[fi],
                            measurements={"radius_mm": float(f.measurements["radius_mm"]),
-                                         "kind": kind, "height_mm": h},
+                                         "kind": kind, "height_mm": h,
+                                         "thickness_mm": solid_t.get(unit_idx)},
                            confidence=0.8))
 
     t = None
-    wf = wall_thickness(shape, {})
-    if wf and wf[0].confidence > 0:
-        mm = wf[0].measurements
+    mm, conf = wall_default(wall_thickness(shape, {}))
+    if conf > 0:
         t = mm.get("mode_mm") or mm.get("p05_mm")
     out.append(Feature(type="fillet_context", id="fillet_context",
                        measurements={"thickness_mm": round(float(t), 3) if t else None},

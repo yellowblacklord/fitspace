@@ -306,7 +306,7 @@ def wall_uniformity(features: list[Feature], rule: dict, ctx: dict) -> list[Find
     limit = float(limit)
     out: list[Finding] = []
     for f in features:
-        if f.type != "wall" or f.confidence <= 0:
+        if f.type != "wall" or f.id == "wall.summary" or f.confidence <= 0:
             continue
         m = f.measurements
         lo, hi = m.get("p10_mm") or m.get("p05_mm"), m.get("p90_mm") or m.get("p95_mm")
@@ -341,7 +341,7 @@ def wall_range(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
             hi = materials.threshold(ctx["material"], "max_wall_mm", process)
     out: list[Finding] = []
     for f in features:
-        if f.type != "wall" or f.confidence <= 0:
+        if f.type != "wall" or f.id == "wall.summary" or f.confidence <= 0:
             continue
         m = f.measurements
         thin, thick = m.get("p05_mm"), (m.get("p90_mm") or m.get("p95_mm"))
@@ -955,7 +955,7 @@ def rib_rule(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     hi = float(ctx.get("rib_ratio_max") or 0.6)
     out: list[Finding] = []
     for f in features:
-        if f.type != "wall" or f.confidence <= 0:
+        if f.type != "wall" or f.id == "wall.summary" or f.confidence <= 0:
             continue
         m = f.measurements
         t = m.get("mode_mm")
@@ -1048,14 +1048,15 @@ def corner_fillet(features: list[Feature], rule: dict, ctx: dict) -> list[Findin
             continue
         m = f.measurements
         r, kind = float(m["radius_mm"]), m.get("kind")
+        t_f = float(m.get("thickness_mm") or t)
         if kind == "concave":
-            need = ratio_min * t
+            need = ratio_min * t_f
             if r + 1e-6 < need:
                 out.append(Finding(
                     rule=rule["id"], feature_id=f.id, severity=rule.get("severity", "major"),
-                    message=(f"内圆角 R{r}mm 小于 {ratio_min}T={need:.2f}mm（T={t}mm），"
+                    message=(f"内圆角 R{r}mm 小于 {ratio_min}T={need:.2f}mm（T={t_f}mm），"
                              f"连接处应力集中，易开裂"),
-                    measured={"radius_mm": r, "kind": kind, "thickness_mm": t},
+                    measured={"radius_mm": r, "kind": kind, "thickness_mm": t_f},
                     threshold={"required_radius_mm": round(need, 3),
                                "rule_text": rule["verdict"]["fail_if"]},
                     location=f.location,
@@ -1063,13 +1064,13 @@ def corner_fillet(features: list[Feature], rule: dict, ctx: dict) -> list[Findin
                               "counterexample": rule.get("counterexample")},
                 ))
         elif kind == "convex":
-            need = ratio_max * t
+            need = ratio_max * t_f
             if r > need:
                 out.append(Finding(
                     rule=rule["id"], feature_id=f.id, severity="minor",
-                    message=(f"外圆角 R{r}mm 超过 {ratio_max}T={need:.2f}mm（T={t}mm），"
+                    message=(f"外圆角 R{r}mm 超过 {ratio_max}T={need:.2f}mm（T={t_f}mm），"
                              f"外侧易形成局部厚料缩水"),
-                    measured={"radius_mm": r, "kind": kind, "thickness_mm": t},
+                    measured={"radius_mm": r, "kind": kind, "thickness_mm": t_f},
                     threshold={"max_radius_mm": round(need, 3),
                                "rule_text": rule["verdict"]["fail_if"]},
                     location=f.location,
@@ -1188,7 +1189,7 @@ def min_wall_thickness(features: list[Feature], rule: dict, ctx: dict) -> list[F
         thr = ((rule.get("thresholds") or {}).get("injection_molding_abs") or {}).get("min_wall_mm", 1.2)
     out: list[Finding] = []
     for f in features:
-        if f.type != "wall" or f.confidence <= 0:
+        if f.type != "wall" or f.id == "wall.summary" or f.confidence <= 0:
             continue
         m = f.measurements
         wall = float(m.get("p05_mm") or m.get("min_mm"))

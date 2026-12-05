@@ -14,7 +14,7 @@ from ..features import Feature
 from .base import register
 from .bends import _faces_in_order, detect_bends
 from .holes import detect_holes
-from .walls import wall_thickness
+from .walls import wall_default, wall_thickness
 
 TOL = 0.15
 
@@ -32,9 +32,8 @@ def hole_to_bend(shape, params: dict) -> list[Feature]:
     # 板厚：优先参数，其次测厚
     t = params.get("thickness_mm")
     if t is None:
-        wf = wall_thickness(shape, {})
-        if wf and wf[0].confidence > 0:
-            mm = wf[0].measurements
+        mm, conf = wall_default(wall_thickness(shape, {}))
+        if conf > 0:
             t = mm.get("p05_mm") or mm.get("median_mm") or mm.get("min_mm")
     if not t:
         return feats

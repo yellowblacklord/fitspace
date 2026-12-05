@@ -16,7 +16,7 @@ from .base import register
 from .faces import _face_cast  # noqa: F401  (保持导入习惯)
 from .holes import detect_holes
 from .bends import _faces_in_order
-from .walls import wall_thickness
+from .walls import wall_default, wall_thickness
 
 
 def _compound(faces, idxs):
@@ -37,9 +37,8 @@ def hole_spacing(shape, params: dict) -> list[Feature]:
 
     t = params.get("thickness_mm")
     if t is None:
-        wf = wall_thickness(shape, {})
-        if wf and wf[0].confidence > 0:
-            mm = wf[0].measurements
+        mm, conf = wall_default(wall_thickness(shape, {}))
+        if conf > 0:
             t = mm.get("p05_mm") or mm.get("median_mm")
     if not t:
         return feats
