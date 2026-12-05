@@ -680,6 +680,49 @@ def flexible_rigid(features: list[Feature], rule: dict, ctx: dict) -> list[Findi
     return out
 
 
+@evaluator("tube_spec")
+def tube_spec(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """ASM-705：机架方通规格与壁厚应在允许系列内。"""
+    allowed = ctx.get("allowed_tube_specs") or [
+        [100, 100, 5], [100, 50, 5], [50, 50, 3], [120, 100, 5], [120, 50, 3]
+    ]
+    tol = float(ctx.get("tube_tol_mm") or 1.0)
+    bad = []
+    for f in features:
+        if f.type != "frame_tube":
+            continue
+        m = f.measurements
+        dims = m.get("dims_mm") or []
+        if len(dims) < 2:
+            continue
+        cross = (dims[0], dims[1])
+        t = m.get("thickness_mm")
+        ok = False
+        for spec in allowed:
+            a, b, wt = spec[0], spec[1], spec[2]
+            lo, hi = sorted((a, b))
+            if abs(cross[0] - hi) <= tol and abs(cross[1] - lo) <= tol \
+                    and (t is None or abs(float(t) - wt) <= max(0.5, 0.2 * wt)):
+                ok = True
+                break
+        if not ok:
+            bad.append((m.get("solid"), cross, t))
+    if not bad:
+        return []
+    detail = "、".join(f"#{s} {a}×{b} t={t}" for s, (a, b), t in bad[:6])
+    return [Finding(
+        rule=rule["id"], feature_id="tubes",
+        severity=rule.get("severity", "minor"),
+        message=(f"{len(bad)} 根方通不在允许系列内：{detail}；" 
+                 f"允许 {allowed}"),
+        measured={"tubes": len(bad), "allowed": allowed},
+        threshold={"allowed_specs": allowed, "rule_text": rule["verdict"]["fail_if"]},
+        location={},
+        evidence={"source": rule.get("source", {}),
+                  "counterexample": rule.get("counterexample")},
+    )]
+
+
 @evaluator("max_gap")
 def max_gap(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """ASM-704：声明的配合对之间缝隙不得超过上限（焊接件封板 ≤1mm）。"""

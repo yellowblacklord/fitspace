@@ -1,0 +1,38 @@
+{
+  "id": "ASM-705",
+  "title": "机架方通规格与壁厚应在标准系列内",
+  "category": "assembly",
+  "applies_to": "frame_tube",
+  "evidence_required": ["声明的方通零件", "外形尺寸", "壁厚", "允许规格系列"],
+  "predicate": "声明的方通零件，其横截面与壁厚应匹配允许系列（如 100×100×5、100×50×5、50×50×3）",
+  "verdict": {
+    "fail_if": "存在横截面/壁厚不在允许系列内的方通",
+    "pass_if": "全部方通匹配允许系列",
+    "na_if": "未声明方通零件（frame_tubes）"
+  },
+  "counterexample": "机架局部用了 80×80×4 的方通：与标准件库不符，采购要单独开料，焊接坡口与连接板孔位全要重做。",
+  "source": {
+    "type": "standard",
+    "title": "机架加工工艺规范（用户提供，原文不随仓库分发）",
+    "locator": "方通尺寸规格",
+    "quote": "立式方通主体机架必须使用方通 100*100*5，局部使用 100*50*5 和 50*50*3",
+    "note": "厂内控标准；检查哪些是方通由上下文 frame_tubes 声明"
+  },
+  "confidence": "high",
+  "automatable": "partial",
+  "process": "assembly",
+  "severity": "minor",
+  "evidence_spec": ["方通清单", "尺寸", "壁厚"],
+  "detector": {"name": "frame.tube", "params": {}},
+  "detector_ctx": ["frame_tubes", "allowed_tube_specs", "tube_tol_mm"],
+  "evaluator": {"id": "tube_spec"},
+  "requires": ["frame_tubes"],
+  "thresholds": {"default": {"tube_tol_mm": 1.0}},
+  "samples": {"violating": "samples/ASM-705/bad.step", "passing": "samples/ASM-705/ok.step"},
+  "precision_target": 0.9,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "assembly",
+  "aspect_name": "装配设计",
+  "scope": {"process": "assembly"}
+}

@@ -2,7 +2,7 @@
 """检测器包：导入即注册。"""
 from . import (bends, bends_distance, boss, boundary, cavity, chamfers,
                clearance, contacts, dims, drafts, edge_sharp, extract, faces,
-               fillet_kind, fillets, gap, holes, hole_crossing, interference,
+               fillet_kind, fillets, frame, gap, holes, hole_crossing, interference,
                keepout, tol_chain,
                motion, openings, overhang, sequence, shaft_crossholes, shaft_step, slender, spacing, symmetry,
                undercut, walls)  # noqa: F401
