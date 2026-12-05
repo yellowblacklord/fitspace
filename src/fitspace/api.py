@@ -101,7 +101,13 @@ def run_check(step, aspects="general", ctx=None, profile=None,
     if os.path.exists(sample_ctx):
         ctx.update(json.load(open(sample_ctx, encoding="utf-8")))
 
-    shape = read_step(step)
+    try:
+        from .detectors import walls as _walls
+        _walls._MEMO.clear()
+    except Exception:
+        pass
+    is_chain = step.lower().endswith(".json")
+    shape = None if is_chain else read_step(step)
     n_solids = count_solids(shape) if shape is not None else 0
 
     asp_list = load_aspects(aspects)
@@ -146,6 +152,8 @@ def run_check(step, aspects="general", ctx=None, profile=None,
             for k in (rule.get("detector_ctx") or []):
                 if k in ctx:
                     dparams[k] = ctx[k]
+            if is_chain:
+                dparams["chain_path"] = step
             key = det["name"] + "|" + json.dumps(dparams, sort_keys=True, ensure_ascii=False)
             if key not in cache:
                 try:

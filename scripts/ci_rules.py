@@ -6,15 +6,19 @@
 import glob
 import json
 import os
-import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+sys.path.insert(0, os.path.join(ROOT, "src"))
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 except Exception:
     pass
+
+
+import check_rule as _cr  # noqa: E402
 
 
 def main():
@@ -49,14 +53,19 @@ def main():
                 print(f"SKIP {rid:10} {kind:10} 样例缺失 {p}")
                 bad += 1
                 continue
-            cmd = [sys.executable, os.path.join(ROOT, "scripts", "check_rule.py"),
-                   "--rule", rid, "--step", step, "--expect", expect, "--ctx", ctx]
-            r2 = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-            ok = r2.returncode == 0
+            try:
+                findings = _cr.run_one(r, step, json.loads(ctx), write_outputs=False)
+            except Exception as e:
+                print(f"FAIL {rid:10} {kind:10} 异常 {type(e).__name__}: {e}")
+                bad += 1
+                continue
+            n = len(findings or [])
+            want = int(expect)
+            ok = n == want
             print(f"{'PASS' if ok else 'FAIL'} {rid:10} {kind:10} expect={expect}")
             if not ok:
                 bad += 1
-                print((r2.stdout or "")[-400:])
+                print(f"  实际 {n} 条")
 
     print(f"\n{len(rules)} 条规则 × 2 个样例，{bad} 个失败")
     return 0 if bad == 0 else 1

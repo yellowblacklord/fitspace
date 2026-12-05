@@ -7,10 +7,10 @@
 import argparse
 import json
 import os
-import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -34,15 +34,12 @@ CTX = {
 
 
 def run_check(step, aspect, ctx="{}"):
-    out = os.path.join(ROOT, "out", "ci_aspects")
-    cmd = [sys.executable, os.path.join(ROOT, "scripts", "fitspace_check.py"),
-           step, "--aspects", aspect, "--out", out, "--ctx", ctx]
-    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    stem = os.path.splitext(os.path.basename(step))[0]
-    bundle = os.path.join(out, f"{stem}.bundle.json")
-    if not os.path.exists(bundle):
+    from fitspace import api
+    try:
+        return api.run_check(step, aspects=aspect, ctx=json.loads(ctx))
+    except Exception as e:
+        print(f"  运行异常 {type(e).__name__}: {e}")
         return None
-    return load_json(bundle)
 
 
 def main():

@@ -405,7 +405,7 @@ python scripts\fitspace_check.py samples\DFM-101\bad.step --aspects cnc --out ou
 python scripts\check_spec_validate.py
 python scripts\check_spec_validate.py --dir spec/checks/draft
 
-# 全量 CI（格式 + 逐规则 + 方面级严格）
+# 全量 CI（格式 + 逐规则 + 方面级严格；进程内执行，约 1 分钟）
 python scripts\ci.py
 
 # 规则 CI（违规必中 / 合格为零）
