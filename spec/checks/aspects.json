@@ -13,7 +13,12 @@
         "DFM-120",
         "DFM-121",
         "DFM-122",
-        "DFM-123"
+        "DFM-123",
+        "DFM-124",
+        "DFM-125",
+        "DFM-126",
+        "DFM-127",
+        "DFM-128"
       ],
       "required_detectors": [
         "wall.thickness",

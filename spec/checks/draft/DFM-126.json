@@ -1,0 +1,77 @@
+{
+  "id": "DFM-126",
+  "title": "按装拆频次选配合（常拆 g/h、不常拆 k、不拆 m/n）",
+  "category": "tolerance",
+  "applies_to": "declared_fit",
+  "evidence_required": [
+    "声明的配合符号",
+    "直径",
+    "相关场景声明"
+  ],
+  "predicate": "有相对运动且常拆→{g,h}；无相对运动但频繁装拆→{g,h,js,j,p}；不常拆→{k}；基本不拆→{m,n}",
+  "verdict": {
+    "fail_if": "声明的基本偏差不在该装拆频次对应集合内",
+    "pass_if": "全部在集合内",
+    "na_if": "未声明 fit_pairs_disassembly"
+  },
+  "counterexample": "基本不拆的配合用 H7/g6：长期微动后间隙变大，定位失效；应 m6 或 n6。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第2篇第2章 §2.3 · p.963",
+    "quote": "经常装拆时采用 g 或 h 组合的配合…不经常装拆时可用 k…基本不拆的用 m 或 n",
+    "note": ""
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "CNC",
+  "severity": "major",
+  "evidence_spec": [
+    "配合",
+    "直径",
+    "场景"
+  ],
+  "detector": {
+    "name": "dims.bbox",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "fit_disassembly"
+  },
+  "requires": [
+    "fit_pairs_disassembly"
+  ],
+  "thresholds": {
+    "default": {
+      "sets": {
+        "frequent_moving": [
+          "g",
+          "h"
+        ],
+        "frequent_static": [
+          "g",
+          "h",
+          "js",
+          "j",
+          "p"
+        ],
+        "rare": [
+          "k"
+        ],
+        "never": [
+          "m",
+          "n"
+        ]
+      }
+    }
+  },
+  "samples": {
+    "violating": "samples/DFM-126/bad.step",
+    "passing": "samples/DFM-126/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

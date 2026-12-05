@@ -1,0 +1,76 @@
+{
+  "id": "DFM-128",
+  "title": "p/r 配合性质随孔等级与直径翻转",
+  "category": "tolerance",
+  "applies_to": "declared_fit",
+  "evidence_required": [
+    "声明的配合符号",
+    "直径",
+    "相关场景声明"
+  ],
+  "predicate": "p：配 H6/H7 为过盈、配 H8 为过渡；r：配 H8 且 D>100 才过盈；s：需声明 press/thermal；t/v/x/y/z 不推荐",
+  "verdict": {
+    "fail_if": "声明的配合性质与孔等级/直径推出的性质矛盾，或未满足装配方法声明",
+    "pass_if": "声明与推导一致",
+    "na_if": "未声明 fit_pairs_nature"
+  },
+  "counterexample": "Φ50 的 H8/p6 标成过盈：按表应为过渡，强行压装会啃伤孔壁。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第2篇第2章 表2-2-10 · p.964",
+    "quote": "p 与 H6 或 H7 孔配合时为过盈配合，与 H8 孔配合时则为过渡配合",
+    "note": ""
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "CNC",
+  "severity": "major",
+  "evidence_spec": [
+    "配合",
+    "直径",
+    "场景"
+  ],
+  "detector": {
+    "name": "dims.bbox",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "fit_nature"
+  },
+  "requires": [
+    "fit_pairs_nature"
+  ],
+  "thresholds": {
+    "default": {
+      "p_interference_with": [
+        "H6",
+        "H7"
+      ],
+      "p_transition_with": [
+        "H8"
+      ],
+      "r_over_if_d_gt_mm": 100,
+      "s_methods": [
+        "press",
+        "thermal"
+      ],
+      "not_recommended": [
+        "t",
+        "v",
+        "x",
+        "y",
+        "z"
+      ]
+    }
+  },
+  "samples": {
+    "violating": "samples/DFM-128/bad.step",
+    "passing": "samples/DFM-128/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

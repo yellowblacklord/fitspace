@@ -944,6 +944,42 @@ def make_dfm_123():
     print(f"[ok] {base}/{{bad,ok}}.step (+ .ctx.json)")
 
 
+def _fit_sample(rule, pairs_key, items_bad, items_ok):
+    base = os.path.join(ROOT, "samples", rule)
+    for name, items in (("bad", items_bad), ("ok", items_ok)):
+        write_step(BRepPrimAPI_MakeBox(30, 30, 30).Shape(), os.path.join(base, f"{name}.step"))
+        with open(os.path.join(base, f"{name}.step.ctx.json"), "w", encoding="utf-8") as f:
+            json.dump({pairs_key: items}, f, ensure_ascii=False, indent=1)
+    print(f"[ok] {base}/{{bad,ok}}.step (+ .ctx.json)")
+
+
+def make_dfm_124():
+    _fit_sample("DFM-124", "fit_pairs_base",
+                [{"fit": "G7/f6", "D_mm": 20}], [{"fit": "H7/f6", "D_mm": 20}])
+
+
+def make_dfm_125():
+    _fit_sample("DFM-125", "fit_pairs_grades",
+                [{"fit": "H7/f9", "D_mm": 20}], [{"fit": "H7/f7", "D_mm": 20}])
+
+
+def make_dfm_126():
+    _fit_sample("DFM-126", "fit_pairs_disassembly",
+                [{"fit": "H7/f7", "freq": "never"}], [{"fit": "H7/m6", "freq": "never"}])
+
+
+def make_dfm_127():
+    _fit_sample("DFM-127", "fit_pairs_precision",
+                [{"fit": "H7/g6", "form": "II", "D_mm": 10}],
+                [{"fit": "H7/e8", "form": "II", "D_mm": 10}])
+
+
+def make_dfm_128():
+    _fit_sample("DFM-128", "fit_pairs_nature",
+                [{"fit": "H8/p6", "D_mm": 50, "nature": "interference"}],
+                [{"fit": "H8/p6", "D_mm": 50, "nature": "transition"}])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rule", default="DFM-101")
@@ -959,7 +995,7 @@ def main():
                 "AM-604": make_am_604, "ASM-701": make_asm_701,
                 "ASM-702": make_asm_702, "ASM-703": make_asm_703,
                 "SHM-501": make_shm_501, "SHM-504": make_shm_504,
-                "PLA-401": make_pla_401, "PLA-402": make_pla_402, "PLA-405": make_pla_405, "PLA-406": make_pla_406, "PLA-404": make_pla_404, "DFA-203": make_dfa_203, "DFM-005": make_dfm_005, "DFM-109": make_dfm_109, "DFA-205": make_dfa_205, "DFM-104": make_dfm_104, "DFM-001": make_dfm_001, "DFM-108": make_dfm_108, "DFA-206": make_dfa_206, "DFM-002": make_dfm_002, "DFA-207": make_dfa_207, "DFM-004": make_dfm_004, "DFM-111": make_dfm_111, "ASM-704": make_asm_704, "ASM-705": make_asm_705, "DFM-112": make_dfm_112, "ASM-706": make_asm_706, "DFM-113": make_dfm_113, "ASM-707": make_asm_707, "ASM-708": make_asm_708, "DFM-120": make_dfm_120, "DFM-121": make_dfm_121, "DFM-122": make_dfm_122, "DFM-123": make_dfm_123}
+                "PLA-401": make_pla_401, "PLA-402": make_pla_402, "PLA-405": make_pla_405, "PLA-406": make_pla_406, "PLA-404": make_pla_404, "DFA-203": make_dfa_203, "DFM-005": make_dfm_005, "DFM-109": make_dfm_109, "DFA-205": make_dfa_205, "DFM-104": make_dfm_104, "DFM-001": make_dfm_001, "DFM-108": make_dfm_108, "DFA-206": make_dfa_206, "DFM-002": make_dfm_002, "DFA-207": make_dfa_207, "DFM-004": make_dfm_004, "DFM-111": make_dfm_111, "ASM-704": make_asm_704, "ASM-705": make_asm_705, "DFM-112": make_dfm_112, "ASM-706": make_asm_706, "DFM-113": make_dfm_113, "ASM-707": make_asm_707, "ASM-708": make_asm_708, "DFM-120": make_dfm_120, "DFM-121": make_dfm_121, "DFM-122": make_dfm_122, "DFM-123": make_dfm_123, "DFM-124": make_dfm_124, "DFM-125": make_dfm_125, "DFM-126": make_dfm_126, "DFM-127": make_dfm_127, "DFM-128": make_dfm_128}
     fn = builders.get(a.rule)
     if not fn:
         print("暂不支持该规则"); return 1

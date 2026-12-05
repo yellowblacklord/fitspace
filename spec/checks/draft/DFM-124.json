@@ -1,0 +1,58 @@
+{
+  "id": "DFM-124",
+  "title": "常用尺寸优先基孔制（D≤500）",
+  "category": "tolerance",
+  "applies_to": "declared_fit",
+  "evidence_required": [
+    "声明的配合符号",
+    "直径",
+    "相关场景声明"
+  ],
+  "predicate": "D≤500 的配合应优先基孔制（孔的基本偏差为 H）；基轴制仅用于与标准件/轴承配合等，并声明原因",
+  "verdict": {
+    "fail_if": "孔的基本偏差不是 H 且未声明基轴制原因",
+    "pass_if": "全部为基孔制或已声明原因",
+    "na_if": "未声明 fit_pairs_base"
+  },
+  "counterexample": "轴用 G7 孔配 f6：基轴制要单独备量具与刀具，成本高且互换性差；一般应改 H7/f6。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第2篇第2章 §2.1 · p.955",
+    "quote": "常用尺寸范围（500mm 以内）一般应优先选用基孔制",
+    "note": ""
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "CNC",
+  "severity": "minor",
+  "evidence_spec": [
+    "配合",
+    "直径",
+    "场景"
+  ],
+  "detector": {
+    "name": "dims.bbox",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "fit_base_system"
+  },
+  "requires": [
+    "fit_pairs_base"
+  ],
+  "thresholds": {
+    "default": {
+      "max_size_mm": 500
+    }
+  },
+  "samples": {
+    "violating": "samples/DFM-124/bad.step",
+    "passing": "samples/DFM-124/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

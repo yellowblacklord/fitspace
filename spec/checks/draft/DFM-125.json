@@ -1,0 +1,102 @@
+{
+  "id": "DFM-125",
+  "title": "基本偏差代号对应推荐等级区间",
+  "category": "tolerance",
+  "applies_to": "declared_fit",
+  "evidence_required": [
+    "声明的配合符号",
+    "直径",
+    "相关场景声明"
+  ],
+  "predicate": "d→IT7~11、e→IT7~9、f→IT6~8、g→IT5~7、h→IT4~11、js/k/m/n→IT4~7；t/v/x/y/z 除 u 外不推荐",
+  "verdict": {
+    "fail_if": "等级不在该基本偏差推荐区间，或用了不推荐代号且未声明例外",
+    "pass_if": "全部在区间内",
+    "na_if": "未声明 fit_pairs_grades"
+  },
+  "counterexample": "H7/f9：f 推荐 IT6~8，IT9 会让间隙过大、导向变差；应 f7 或 f8。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第2篇第2章 表2-2-10 · p.963-964",
+    "quote": "d 一般用于 IT7~11 级、e 多用于 IT7~9 级、f 多用于 IT6~8 级、g 多用于 IT5~7 级",
+    "note": ""
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "CNC",
+  "severity": "minor",
+  "evidence_spec": [
+    "配合",
+    "直径",
+    "场景"
+  ],
+  "detector": {
+    "name": "dims.bbox",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "fit_grade_range"
+  },
+  "requires": [
+    "fit_pairs_grades"
+  ],
+  "thresholds": {
+    "default": {
+      "grade_ranges": {
+        "d": [
+          7,
+          11
+        ],
+        "e": [
+          7,
+          9
+        ],
+        "f": [
+          6,
+          8
+        ],
+        "g": [
+          5,
+          7
+        ],
+        "h": [
+          4,
+          11
+        ],
+        "js": [
+          4,
+          7
+        ],
+        "k": [
+          4,
+          7
+        ],
+        "m": [
+          4,
+          7
+        ],
+        "n": [
+          4,
+          7
+        ]
+      },
+      "not_recommended": [
+        "t",
+        "v",
+        "x",
+        "y",
+        "z"
+      ]
+    }
+  },
+  "samples": {
+    "violating": "samples/DFM-125/bad.step",
+    "passing": "samples/DFM-125/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}

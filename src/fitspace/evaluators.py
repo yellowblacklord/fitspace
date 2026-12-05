@@ -746,6 +746,230 @@ def max_gap(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     )]
 
 
+def _fit_side(p):
+    """配合判定侧：孔 H → 轴；轴 h → 孔；返回 (letter, grade) 或 None。"""
+    if p["hole_letter"] == "H" and p["shaft_letter"]:
+        return p["shaft_letter"], p["shaft_grade"]
+    if (p["shaft_letter"] or "").lower() == "h":
+        return p["hole_letter"], p["hole_grade"]
+    return None
+
+
+@evaluator("fit_base_system")
+def fit_base_system(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-124：D≤500 优先基孔制（孔的基本偏差应为 H）。"""
+    from . import fits
+
+    out: list[Finding] = []
+    for it in ctx.get("fit_pairs_base") or []:
+        spec = it.get("fit")
+        if not spec:
+            continue
+        try:
+            p = fits.parse_fit(spec)
+        except Exception:
+            continue
+        D = it.get("D_mm")
+        if D is not None and float(D) > 500:
+            continue
+        if p["hole_letter"] in ("H", "JS"):
+            continue
+        if it.get("base_shaft_reason"):
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f"base_{spec}", severity=rule.get("severity", "minor"),
+            message=(f"配合 {spec} 的孔基本偏差为 {p['hole_letter']}，不是基孔制；"
+                     f"D≤500 一般应优先基孔制（除非与标准件/轴承配合并声明原因）"),
+            measured={"fit": spec, "hole_letter": p["hole_letter"]},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location={}, evidence={"source": rule.get("source", {}),
+                                   "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("fit_grade_range")
+def fit_grade_range(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-125：基本偏差代号应落在推荐等级区间。"""
+    from . import fits
+
+    thr = (rule.get("thresholds") or {}).get("default", {})
+    ranges = {k: list(v) for k, v in (thr.get("grade_ranges") or {}).items()}
+    no_rec = set(thr.get("not_recommended") or [])
+    out: list[Finding] = []
+    for it in ctx.get("fit_pairs_grades") or []:
+        spec = it.get("fit")
+        if not spec:
+            continue
+        try:
+            p = fits.parse_fit(spec)
+        except Exception:
+            continue
+        side = _fit_side(p)
+        if not side:
+            continue
+        letter, grade = side
+        key = letter.lower()
+        if key in no_rec and not it.get("exception"):
+            out.append(Finding(
+                rule=rule["id"], feature_id=f"grade_{spec}",
+                severity=rule.get("severity", "minor"),
+                message=f"配合 {spec} 使用了不推荐的基本偏差 {letter}（需显式声明例外）",
+                measured={"fit": spec, "letter": letter},
+                threshold={"not_recommended": sorted(no_rec),
+                           "rule_text": rule["verdict"]["fail_if"]},
+                location={}, evidence={"source": rule.get("source", {}),
+                                       "counterexample": rule.get("counterexample")},
+            ))
+            continue
+        rng = ranges.get(key)
+        if rng and not (rng[0] <= int(grade) <= rng[1]):
+            out.append(Finding(
+                rule=rule["id"], feature_id=f"grade_{spec}",
+                severity=rule.get("severity", "minor"),
+                message=(f"配合 {spec}：{letter} 的等级 IT{grade} 不在推荐区间 "
+                         f"IT{rng[0]}~IT{rng[1]}"),
+                measured={"fit": spec, "letter": letter, "grade": grade,
+                          "recommended": rng},
+                threshold={"rule_text": rule["verdict"]["fail_if"]},
+                location={}, evidence={"source": rule.get("source", {}),
+                                       "counterexample": rule.get("counterexample")},
+            ))
+    return out
+
+
+@evaluator("fit_disassembly")
+def fit_disassembly(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-126：按装拆频次选基本偏差集合。"""
+    from . import fits
+
+    thr = (rule.get("thresholds") or {}).get("default", {})
+    sets = {k: set(v) for k, v in (thr.get("sets") or {}).items()}
+    out: list[Finding] = []
+    for it in ctx.get("fit_pairs_disassembly") or []:
+        spec = it.get("fit")
+        freq = it.get("freq")
+        if not spec or freq not in sets:
+            continue
+        try:
+            p = fits.parse_fit(spec)
+        except Exception:
+            continue
+        side = _fit_side(p)
+        if not side:
+            continue
+        letter = side[0]
+        if letter in sets[freq] or letter.lower() in sets[freq]:
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f"freq_{spec}", severity=rule.get("severity", "major"),
+            message=(f"配合 {spec}（装拆频次 {freq}）用了 {letter}，"
+                     f"该频次宜用 {sorted(sets[freq])}"),
+            measured={"fit": spec, "freq": freq, "letter": letter,
+                      "allowed": sorted(sets[freq])},
+            threshold={"rule_text": rule["verdict"]["fail_if"]},
+            location={}, evidence={"source": rule.get("source", {}),
+                                   "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("fit_precision_form")
+def fit_precision_form(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-127：精确用孔的连接形式 Ⅰ~Ⅴ 应配对应配合。"""
+    thr = (rule.get("thresholds") or {}).get("default", {})
+    mapping = {str(k): str(v) for k, v in (thr.get("fit_by_form") or {}).items()}
+    lo, hi = (thr.get("diameter_range_mm") or [2, 18])[:2]
+    out: list[Finding] = []
+    for it in ctx.get("fit_pairs_precision") or []:
+        spec = it.get("fit")
+        form = str(it.get("form") or "").upper()
+        D = it.get("D_mm")
+        if not spec or form not in mapping:
+            continue
+        if D is not None and not (float(lo) <= float(D) <= float(hi)):
+            continue
+        want = mapping[form]
+        norm = spec.replace(" ", "").upper()
+        if norm == want.upper():
+            continue
+        out.append(Finding(
+            rule=rule["id"], feature_id=f"form_{form}", severity=rule.get("severity", "minor"),
+            message=f"连接形式 {form} 声明配合 {spec}，表值应为 {want}",
+            measured={"fit": spec, "form": form, "expected": want},
+            threshold={"fit_by_form": mapping, "rule_text": rule["verdict"]["fail_if"]},
+            location={}, evidence={"source": rule.get("source", {}),
+                                   "counterexample": rule.get("counterexample")},
+        ))
+    return out
+
+
+@evaluator("fit_nature")
+def fit_nature(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """DFM-128：p/r/s 的配合性质随孔等级与直径翻转。"""
+    from . import fits
+
+    thr = (rule.get("thresholds") or {}).get("default", {})
+    out: list[Finding] = []
+    for it in ctx.get("fit_pairs_nature") or []:
+        spec = it.get("fit")
+        declared = (it.get("nature") or "").lower()
+        D = it.get("D_mm")
+        if not spec:
+            continue
+        try:
+            p = fits.parse_fit(spec)
+        except Exception:
+            continue
+        letter = (p["shaft_letter"] or "").lower()
+        hole = f"{p['hole_letter']}{p['hole_grade']}"
+        expected = None
+        if letter == "p":
+            if hole in ("H6", "H7"):
+                expected = "interference"
+            elif hole == "H8":
+                expected = "transition"
+        elif letter == "r":
+            if hole == "H8" and D is not None and float(D) > float(thr.get("r_over_if_d_gt_mm", 100)):
+                expected = "interference"
+            elif hole in ("H6", "H7", "H8"):
+                expected = "transition"
+        elif letter == "s":
+            if it.get("assembly_method") not in (thr.get("s_methods") or ["press", "thermal"]):
+                out.append(Finding(
+                    rule=rule["id"], feature_id=f"s_{spec}", severity=rule.get("severity", "major"),
+                    message=f"配合 {spec} 用了 s（永久/半永久），需声明装配方法 press/thermal",
+                    measured={"fit": spec, "assembly_method": it.get("assembly_method")},
+                    threshold={"rule_text": rule["verdict"]["fail_if"]},
+                    location={}, evidence={"source": rule.get("source", {}),
+                                           "counterexample": rule.get("counterexample")},
+                ))
+            continue
+        elif letter in ("t", "v", "x", "y", "z"):
+            if not it.get("exception"):
+                out.append(Finding(
+                    rule=rule["id"], feature_id=f"nr_{spec}", severity=rule.get("severity", "minor"),
+                    message=f"配合 {spec} 的基本偏差 {letter} 不推荐使用（需声明例外）",
+                    measured={"fit": spec, "letter": letter},
+                    threshold={"rule_text": rule["verdict"]["fail_if"]},
+                    location={}, evidence={"source": rule.get("source", {}),
+                                           "counterexample": rule.get("counterexample")},
+                ))
+            continue
+        if expected and declared and declared != expected:
+            out.append(Finding(
+                rule=rule["id"], feature_id=f"nat_{spec}", severity=rule.get("severity", "major"),
+                message=(f"配合 {spec}（D={D}）按孔等级应为 {expected}，"
+                         f"声明为 {declared}"),
+                measured={"fit": spec, "declared": declared, "expected": expected,
+                          "diameter_mm": D},
+                threshold={"rule_text": rule["verdict"]["fail_if"]},
+                location={}, evidence={"source": rule.get("source", {}),
+                                       "counterexample": rule.get("counterexample")},
+            ))
+    return out
+
+
 @evaluator("chamfer_by_d")
 def chamfer_by_d(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """DFM-122：未注倒角 C 按被倒角要素公称直径 D(d) 分档（手册表1-5-24）。"""

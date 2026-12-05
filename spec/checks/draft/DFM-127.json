@@ -1,0 +1,68 @@
+{
+  "id": "DFM-127",
+  "title": "精确用孔连接形式 Ⅰ~Ⅴ 的配合对应",
+  "category": "tolerance",
+  "applies_to": "declared_fit",
+  "evidence_required": [
+    "声明的配合符号",
+    "直径",
+    "相关场景声明"
+  ],
+  "predicate": "精确用孔按连接形式取配合：Ⅰ→H7/f7、Ⅱ→H7/e8、Ⅲ→H7/d8、Ⅳ→H8/f9、Ⅴ→H8/d9（D=2~18mm）",
+  "verdict": {
+    "fail_if": "声明的配合与该连接形式不符",
+    "pass_if": "全部一致",
+    "na_if": "未声明 fit_pairs_precision 或直径不在 2~18mm"
+  },
+  "counterexample": "Ⅱ型精确连接写成 H7/g6：间隙偏大，定位销易偏摆；表值为 H7/e8。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第2篇第5章 表2-5-5 · p.1125",
+    "quote": "Ⅰ/Ⅱ/Ⅲ/Ⅳ/Ⅴ 的螺栓和销钉直径配合分别为 H7/f7、H7/e8、H7/d8、H8/f9、H8/d9",
+    "note": ""
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "CNC",
+  "severity": "minor",
+  "evidence_spec": [
+    "配合",
+    "直径",
+    "场景"
+  ],
+  "detector": {
+    "name": "dims.bbox",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "fit_precision_form"
+  },
+  "requires": [
+    "fit_pairs_precision"
+  ],
+  "thresholds": {
+    "default": {
+      "fit_by_form": {
+        "I": "H7/f7",
+        "II": "H7/e8",
+        "III": "H7/d8",
+        "IV": "H8/f9",
+        "V": "H8/d9"
+      },
+      "diameter_range_mm": [
+        2,
+        18
+      ]
+    }
+  },
+  "samples": {
+    "violating": "samples/DFM-127/bad.step",
+    "passing": "samples/DFM-127/ok.step"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "general",
+  "aspect_name": "通用结构"
+}
