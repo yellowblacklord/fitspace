@@ -1,10 +1,17 @@
 # -*- coding: utf-8 -*-
 """assembly.contacts：装配接触面对计数。
 
-对每对零件的平面面片，法向近似相反且面距 ≈0 → 记为一对接触面。
-同一对零件接触面 >2 → 过约束（不止两个基准面贴合）。
+对每对零件的平面面片：法向相反、面距 ≈0 → 接触。
+同一平面上的碎片算一组（孔把大片面切碎时不重复计数）。
+
+性能：
+- 按「平面键」索引，只比较共面（法向相反、偏移一致）的面；
+- 每对零件限制 BRepExtrema 调用次数（max_pair_calls）；
+- 整体限时（max_seconds），超时则标记 truncated（结果部分可信）。
 """
 from __future__ import annotations
+
+import time
 
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
@@ -27,6 +34,10 @@ def _solids(shape):
     return out
 
 
+def _plane_key(n, d, rnd=2):
+    return (round(n[0], rnd), round(n[1], rnd), round(n[2], rnd), round(d, 1))
+
+
 def _plane_faces(solid):
     fcast = (getattr(TopoDS, "Face_s", None) or TopoDS.Face)
     out = []
@@ -38,14 +49,18 @@ def _plane_faces(solid):
             if s.GetType() != GeomAbs_Plane:
                 exp.Next()
                 continue
-            d = s.Plane().Axis().Direction()
-            n = [d.X(), d.Y(), d.Z()]
+            pl = s.Plane()
+            ax = pl.Axis()
+            n = ax.Direction()
+            p0 = ax.Location()
+            nv = [n.X(), n.Y(), n.Z()]
             if f.Orientation() == TopAbs_REVERSED:
-                n = [-c for c in n]
+                nv = [-c for c in nv]
+            d = nv[0] * p0.X() + nv[1] * p0.Y() + nv[2] * p0.Z()
         except Exception:
             exp.Next()
             continue
-        out.append((f, n, face_bbox(f)))
+        out.append((f, nv, round(d, 1), face_bbox(f)))
         exp.Next()
     return out
 
@@ -61,46 +76,58 @@ def _bbox_overlap(a, b, margin=0.05):
 @register("assembly.contacts")
 def assembly_contacts(shape, params: dict) -> list[Feature]:
     tol = float(params.get("tolerance_mm", 0.05))
+    max_calls = int(params.get("max_pair_calls", 400))
+    max_seconds = float(params.get("max_seconds", 20.0))
+    deadline = time.time() + max_seconds
+
     solids = _solids(shape)
     out: list[Feature] = []
+    truncated = False
     for i in range(len(solids)):
         fa = _plane_faces(solids[i])
+        # 按平面键索引：{key(n,d): [(face, n, d, bbox)]}
+        index: dict = {}
+        for (f, n, d, bb) in fa:
+            index.setdefault(_plane_key(n, d), []).append((f, n, d, bb))
         for j in range(i + 1, len(solids)):
+            if time.time() > deadline:
+                truncated = True
+                break
             fb = _plane_faces(solids[j])
             groups = set()
-            plane_cache = {}
-            for (f1, n1, b1) in fa:
-                for (f2, n2, b2) in fb:
-                    if sum(n1[k] * n2[k] for k in range(3)) > -0.98:
-                        continue                     # 法向不相反
+            calls = 0
+            hit_cap = False
+            for (f2, n2, d2, b2) in fb:
+                want = _plane_key([-c for c in n2], -d2)
+                for (f1, n1, d1, b1) in index.get(want, []):
                     if not _bbox_overlap(b1, b2):
                         continue
+                    if calls >= max_calls:
+                        hit_cap = True
+                        break
                     try:
-                        d = BRepExtrema_DistShapeShape(f1, f2).Value()
+                        dist = BRepExtrema_DistShapeShape(f1, f2).Value()
                     except Exception:
                         continue
-                    if d > tol:
-                        continue
-                    # 同一平面上的碎片接触算一组（孔把大片面切碎时不重复计数）
-                    if id(f1) not in plane_cache:
-                        try:
-                            pl = BRepAdaptor_Surface(f1).Plane()
-                            ax = pl.Axis()
-                            n = ax.Direction()
-                            p0 = ax.Location()
-                            dd = n.X() * p0.X() + n.Y() * p0.Y() + n.Z() * p0.Z()
-                            plane_cache[id(f1)] = (round(n.X(), 2), round(n.Y(), 2),
-                                                   round(n.Z(), 2), round(dd, 1))
-                        except Exception:
-                            plane_cache[id(f1)] = (id(f1),)
-                    groups.add(plane_cache[id(f1)])
-            contacts = len(groups)
-            if contacts:
+                    calls += 1
+                    if dist <= tol:
+                        groups.add(want)
+                if hit_cap:
+                    break
+            if groups:
                 out.append(Feature(type="contact_pair", id=f"contact_{i}_{j}",
                                    measurements={"solid_a": i, "solid_b": j,
-                                                 "contact_faces": contacts},
+                                                 "contact_faces": len(groups),
+                                                 "truncated": hit_cap},
                                    confidence=0.85))
+            if hit_cap:
+                truncated = True
+        if truncated and time.time() > deadline:
+            break
+
     out.append(Feature(type="contact.summary", id="contact_summary",
-                       measurements={"solids": len(solids), "pairs": len(out)},
+                       measurements={"solids": len(solids), "pairs": len(out),
+                                     "truncated": truncated,
+                                     "max_seconds": max_seconds},
                        confidence=1.0))
     return out

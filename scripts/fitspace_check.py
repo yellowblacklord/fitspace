@@ -51,6 +51,10 @@ def load_rule(rid):
     return None
 
 
+MAX_ASSEMBLY_SOLIDS = 50   # 装配级检查的实体数上限
+MAX_TOTAL_SOLIDS = 300     # 任何检查的实体数安全上限
+
+
 def read_step(path):
     r = STEPControl_Reader()
     if r.ReadFile(path) != IFSelect_RetDone:
@@ -87,6 +91,15 @@ def main():
     shape = None if is_chain else read_step(a.step)
     digest = hashlib.sha256(open(a.step, "rb").read()).hexdigest()[:12]
 
+    n_solids = 0
+    if shape is not None:
+        from OCP.TopAbs import TopAbs_SOLID
+        from OCP.TopExp import TopExp_Explorer
+        _e = TopExp_Explorer(shape, TopAbs_SOLID)
+        while _e.More():
+            n_solids += 1
+            _e.Next()
+
     if a.suggest or names == ["auto"]:
         if shape is None:
             raise SystemExit("--suggest/--aspects auto 需要 STEP 文件")
@@ -111,6 +124,14 @@ def main():
             rule = load_rule(rid)
             if not rule:
                 skipped.append({"rule": rid, "aspect": asp["id"], "reason": "规则文件缺失"})
+                continue
+            if n_solids > MAX_TOTAL_SOLIDS:
+                skipped.append({"rule": rid, "aspect": asp["id"],
+                                "reason": f"模型实体数 {n_solids} 超过安全上限 {MAX_TOTAL_SOLIDS}，跳过"})
+                continue
+            if asp["id"] == "assembly" and n_solids > MAX_ASSEMBLY_SOLIDS:
+                skipped.append({"rule": rid, "aspect": asp["id"],
+                                "reason": f"装配级检查跳过：实体数 {n_solids} > {MAX_ASSEMBLY_SOLIDS}"})
                 continue
             det = rule.get("detector") or {}
             ev = rule.get("evaluator") or {}
