@@ -76,8 +76,60 @@ def _stats(pairs):
     }
 
 
-def _samples_of(shape, lin, ang):
-    """返回 [(厚度, 三角面积)]；shape 会被网格化（调用方负责传副本）。"""
+def _tri_list(tri, trsf, rev):
+    """三角面片列表：[{c: 质心, n: 法向, a: 面积}]。"""
+    out = []
+    for i in range(1, tri.NbTriangles() + 1):
+        t = tri.Triangle(i)
+        p = []
+        for k in range(1, 4):
+            pt = tri.Node(t.Value(k)).Transformed(trsf)
+            p.append((pt.X(), pt.Y(), pt.Z()))
+        u = [p[1][j] - p[0][j] for j in range(3)]
+        v = [p[2][j] - p[0][j] for j in range(3)]
+        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2],
+             u[0] * v[1] - u[1] * v[0]]
+        m = math.sqrt(sum(c * c for c in n)) or 1.0
+        area = m / 2.0
+        nn = [c / m for c in n]
+        if rev:
+            nn = [-c for c in nn]
+        c = [(p[0][j] + p[1][j] + p[2][j]) / 3.0 for j in range(3)]
+        out.append({"c": c, "n": nn, "a": area})
+    return out
+
+
+def _pick_spread(tris, k):
+    """按面积挑最大的 k 个面片（保持面积加权不受影响）。"""
+    if len(tris) <= k:
+        return tris
+    return sorted(tris, key=lambda t: t["a"], reverse=True)[:k]
+
+
+def _unused_pick_spread(tris, k):
+    if len(tris) <= k:
+        return tris
+    idx = [max(range(len(tris)), key=lambda i: tris[i]["a"])]
+    dist = []
+    for i in range(len(tris)):
+        d = sum((tris[i]["c"][j] - tris[idx[0]]["c"][j]) ** 2 for j in range(3))
+        dist.append(d)
+    while len(idx) < k:
+        nxt = max(range(len(tris)), key=lambda i: dist[i])
+        idx.append(nxt)
+        for i in range(len(tris)):
+            d = sum((tris[i]["c"][j] - tris[nxt]["c"][j]) ** 2 for j in range(3))
+            if d < dist[i]:
+                dist[i] = d
+    return [tris[i] for i in idx]
+
+
+def _samples_of(shape, lin, ang, rays_per_face=6):
+    """返回 [(厚度, 三角面积)]；shape 会被网格化（调用方负责传副本）。
+
+    rays_per_face > 0 时按“面”采样：每个平面最多打这么多射线，权重 = 面面积/K；
+    0 表示旧行为（逐三角全采样，慢但最细）。
+    """
     BRepMesh_IncrementalMesh(shape, lin, False, ang, True)
     inter = IntCurvesFace_ShapeIntersector()
     inter.Load(shape, 1e-6)
@@ -100,21 +152,15 @@ def _samples_of(shape, lin, ang):
             exp.Next()
             continue
         trsf = loc.Transformation()
-        for i in range(1, tri.NbTriangles() + 1):
-            t = tri.Triangle(i)
-            p = []
-            for k in range(1, 4):
-                pt = tri.Node(t.Value(k)).Transformed(trsf)
-                p.append((pt.X(), pt.Y(), pt.Z()))
-            u = [p[1][j] - p[0][j] for j in range(3)]
-            v = [p[2][j] - p[0][j] for j in range(3)]
-            n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
-            m = math.sqrt(sum(c * c for c in n)) or 1.0
-            area = m / 2.0
-            n = [c / m for c in n]
-            if rev:
-                n = [-c for c in n]
-            c = [(p[0][j] + p[1][j] + p[2][j]) / 3.0 for j in range(3)]
+        tris = _tri_list(tri, trsf, rev)
+        if not tris:
+            exp.Next()
+            continue
+        face_area = sum(t["a"] for t in tris)
+        sel = _pick_spread(tris, rays_per_face) if rays_per_face else tris
+        w_scale = face_area / max(1e-12, sum(t["a"] for t in sel))
+        for t in sel:
+            c, n = t["c"], t["n"]
             start = [c[j] - n[j] * 1e-3 for j in range(3)]
             inter.Perform(gp_Lin(gp_Pnt(*start), gp_Dir(*[-x for x in n])), 1e-6, 1e5)
             if not inter.IsDone() or inter.NbPnt() == 0:
@@ -122,7 +168,7 @@ def _samples_of(shape, lin, ang):
             d = min(inter.WParameter(k) for k in range(1, inter.NbPnt() + 1)) + 1e-3
             if d < 0.05:
                 continue
-            pairs.append((d, area))
+            pairs.append((d, t["a"] * w_scale))
         exp.Next()
     return pairs
 
@@ -134,15 +180,16 @@ _MEMO: dict = {}
 def wall_thickness(shape, params: dict) -> list[Feature]:
     lin = float(params.get("deflection", 0.05))
     ang = float(params.get("angular", 0.3))
+    rpf = int(params.get("rays_per_face", 6))
     # 进程内缓存：同一 shape 被多个检测器内部调用时只算一次
-    key = (id(shape), lin, ang)
+    key = (id(shape), lin, ang, rpf)
     if key in _MEMO:
         return _MEMO[key]
-    _MEMO[key] = _compute(shape, lin, ang)
+    _MEMO[key] = _compute(shape, lin, ang, rpf)
     return _MEMO[key]
 
 
-def _compute(shape, lin, ang) -> list[Feature]:
+def _compute(shape, lin, ang, rpf=6) -> list[Feature]:
 
     # 在副本上网格化，避免撑大包围盒
     try:
@@ -161,7 +208,7 @@ def _compute(shape, lin, ang) -> list[Feature]:
     out: list[Feature] = []
     all_pairs: list[tuple[float, float]] = []
     for i, unit in enumerate(units):
-        pairs = _samples_of(unit, lin, ang)
+        pairs = _samples_of(unit, lin, ang, rpf)
         all_pairs.extend(pairs)
         st = _stats(pairs)
         if st is None:

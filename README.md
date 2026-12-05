@@ -48,6 +48,7 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 | 产品壳 | **CLI + MCP（stdio，5 工具）**；知识入库脚本 `knowledge_ingest.py` |
 | SOP 规则 | **7 条**（DFM-111/113、ASM-704~708），全部带正反样例；来源为厂内 SOP，原文不随仓库分发 |
 | 知识入库 | `knowledge_ingest.py`（inbox→text→manifest）+ `docs/product/知识入库流程.md`；5 份扫描 SOP 已 OCR（45 页） |
+| 壁厚采样 | `wall.thickness` 默认按面采样（每平面 6 条射线）；`rays_per_face=0` 恢复全采样 |
 | 配合解析 | `src/fitspace/fits.py`：配合符号解析（H7/g6）+ IT4~IT11 查表 + 配合性质（间隙/过渡/过盈） |
 | 手册规则 | **DFM-120~128**（铸造壁厚/斜度、倒角分档、孔轴级差、基准制、等级区间、装拆频次、精确用孔、性质翻转），来自机械设计手册第六版，均带正反样例 |
 | 规则目录 | [规则清单](reports/rules-catalog.md) · [可视化目录](reports/rules-catalog.html) · [分布图](reports/rules-catalog.png) · [整体回执](reports/status-receipt.md) |
