@@ -1,0 +1,73 @@
+{
+  "id": "TOL-312",
+  "title": "尺寸链统计法须声明分布系数与置信水平",
+  "category": "tolerance",
+  "applies_to": "declared_chain",
+  "evidence_required": [
+    "链模型",
+    "各环分布/系数",
+    "置信水平 k0",
+    "T0Q/T0S/T0L"
+  ],
+  "predicate": "声明统计法（RSS/当量）的尺寸链：各环须声明分布或系数 k_i，k0 与置信水平对应；且 T0Q ≤ T0S ≤ T0L",
+  "verdict": {
+    "fail_if": "未声明分布/k、k0 与置信水平不符、或 T0S 越出 [T0Q,T0L]",
+    "pass_if": "声明完整且结果自洽",
+    "na_if": "链非统计法"
+  },
+  "counterexample": "用 RSS 报合格率却不声明分布与置信水平：T0S 随假设任意变化，结论不可复现。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第2篇第4章 · GB/T 5847 表 A.1",
+    "quote": "当量公差 T0S=(1/k0)√Σ(k_iξ_iT_i)²",
+    "note": "k 分布系数与置信水平表为公开标准值"
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "tolerance",
+  "severity": "minor",
+  "evidence_spec": [
+    "模型",
+    "分布",
+    "置信"
+  ],
+  "detector": {
+    "name": "tolerance.chain",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "tol_statistical"
+  },
+  "thresholds": {
+    "default": {
+      "k_by_dist": {
+        "normal": 1.0,
+        "triangular": 1.22,
+        "uniform": 1.73,
+        "rayleigh": 1.14,
+        "skew": 1.17
+      },
+      "k_by_confidence_pct": {
+        "99.73": 1.0,
+        "99.5": 1.06,
+        "99": 1.16,
+        "98": 1.29,
+        "95": 1.52,
+        "90": 1.82
+      }
+    }
+  },
+  "samples": {
+    "violating": "samples/TOL-312/bad.json",
+    "passing": "samples/TOL-312/ok.json"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "tolerance",
+  "aspect_name": "公差分析",
+  "scope": {
+    "process": "tolerance"
+  }
+}

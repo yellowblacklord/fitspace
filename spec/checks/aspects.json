@@ -147,7 +147,9 @@
         "TOL-308",
         "TOL-309",
         "TOL-310",
-        "TOL-311"
+        "TOL-311",
+        "TOL-312",
+        "TOL-313"
       ],
       "required_detectors": [
         "tolerance.chain_model"

@@ -970,6 +970,120 @@ def fit_nature(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     return out
 
 
+@evaluator("tol_statistical")
+def tol_statistical(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-312：统计法必须声明分布系数/置信水平，且结果落在 [T0Q, T0L]。"""
+    import math
+
+    f = next((x for x in features if x.type == "tol_chain"), None)
+    if not f or f.confidence <= 0:
+        return []
+    m = f.measurements
+    raw = m.get("raw") or {}
+    if not raw.get("statistical"):
+        return []          # 未声明统计法意图 → 不适用
+    model = str(raw.get("model") or m.get("model") or "").lower()
+    if model not in ("rss", "rss_corrected", "statistical", "monte_carlo"):
+        return []
+    thr = (rule.get("thresholds") or {}).get("default", {})
+    k_by_dist = thr.get("k_by_dist") or {
+        "normal": 1.0, "triangular": 1.22, "uniform": 1.73, "rayleigh": 1.14, "skew": 1.17}
+    k_by_conf = thr.get("k_by_confidence_pct") or {
+        "99.73": 1.0, "99.5": 1.06, "99": 1.16, "98": 1.29, "95": 1.52, "90": 1.82}
+    comps = raw.get("components") or m.get("components") or []
+    problems = []
+    missing = [c.get("id") for c in comps
+               if not isinstance(c.get("k"), (int, float)) and not c.get("dist")]
+    if missing:
+        problems.append(f"未声明分布/系数：{','.join(str(x) for x in missing)}")
+    conf = raw.get("confidence")
+    k0 = raw.get("k0")
+    if conf is not None:
+        want = k_by_conf.get(str(conf).rstrip("0").rstrip(".")) or k_by_conf.get(str(conf))
+        if want is not None and k0 is not None and abs(float(k0) - float(want)) > 1e-6:
+            problems.append(f"k0={k0} 与置信水平 {conf}% 的表值 {want} 不符")
+    if k0 is None and conf is not None:
+        want = k_by_conf.get(str(conf)) or k_by_conf.get(str(conf).rstrip("0").rstrip("."))
+        k0 = want if want is not None else 1.0
+    k0 = float(k0 if k0 is not None else 1.0)
+    t0q = math.sqrt(sum((float(c["tol"])) ** 2 for c in comps))
+    k_i = []
+    for c in comps:
+        k = c.get("k")
+        if not isinstance(k, (int, float)):
+            k = k_by_dist.get(str(c.get("dist") or "").lower(), 1.0)
+        k_i.append(float(k))
+    t0s = (1.0 / max(k0, 1e-9)) * math.sqrt(sum((k_i[i] * float(comps[i]["tol"])) ** 2
+                                                  for i in range(len(comps))))
+    t0l = float(m.get("wc") or 0)
+    if t0l > 0 and not (t0q - 1e-9 <= t0s <= t0l + 1e-9):
+        problems.append(f"T0S={t0s:.4f} 越出 [{t0q:.4f}, {t0l:.4f}]")
+    if not problems:
+        return []
+    return [Finding(
+        rule=rule["id"], feature_id="tol_chain", severity=rule.get("severity", "minor"),
+        message="；".join(problems),
+        measured={"model": model, "T0Q": round(t0q, 4), "T0S": round(t0s, 4),
+                  "T0L": round(t0l, 4), "k0": k0, "confidence": conf},
+        threshold={"k_by_dist": k_by_dist, "rule_text": rule["verdict"]["fail_if"]},
+        location={}, evidence={"source": rule.get("source", {}),
+                               "counterexample": rule.get("counterexample")},
+    )]
+
+
+@evaluator("tol_equal_allocation")
+def tol_equal_allocation(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
+    """TOL-313：等公差分配——各环公差 ≤ 平均公差，且回代不超 T0。"""
+    import math
+
+    f = next((x for x in features if x.type == "tol_chain"), None)
+    if not f or f.confidence <= 0:
+        return []
+    m = f.measurements
+    raw = m.get("raw") or {}
+    comps = raw.get("components") or m.get("components") or []
+    if not comps:
+        return []
+    thr = (rule.get("thresholds") or {}).get("default", {})
+    rel = float(thr.get("rel_tol", 0.01))
+    alloc = raw.get("allocation") or raw.get("allocation_method")
+    if not alloc:
+        return []          # 未声明按等公差分配 → 不适用
+    method = str(alloc).lower()
+    t0 = m.get("tasm") or (raw.get("TASM") or {}).get("value")
+    if not t0 or float(t0) <= 0:
+        return []
+    t0 = float(t0)
+    sum_abs = sum(abs(float(c.get("sign", 1))) for c in comps)
+    n = len(comps)
+    if method in ("wc", "equal", "equal_wc"):
+        tav = t0 / max(sum_abs, 1e-9)
+    elif method in ("statistical", "rss"):
+        tav = t0 / math.sqrt(n)
+    else:
+        k = float(raw.get("k") or 1.0)
+        tav = t0 / max(k * math.sqrt(n), 1e-9)
+    bad = [c for c in comps if float(c["tol"]) > tav * (1 + rel)]
+    back = sum(abs(float(c.get("sign", 1))) * float(c["tol"]) for c in comps)
+    probs = []
+    if bad:
+        probs.append("超平均公差： " + "、".join(
+            f"{c.get('id')}({c['tol']}>{tav:.4f})" for c in bad))
+    if back > t0 * (1 + rel):
+        probs.append(f"回代 Σ|ξ|T={back:.4f} > T0={t0:.4f}")
+    if not probs:
+        return []
+    return [Finding(
+        rule=rule["id"], feature_id="tol_chain", severity=rule.get("severity", "minor"),
+        message="；".join(probs),
+        measured={"method": method, "T0": t0, "Tav": round(tav, 4),
+                  "m": n, "back_substitution": round(back, 4)},
+        threshold={"rel_tol": rel, "rule_text": rule["verdict"]["fail_if"]},
+        location={}, evidence={"source": rule.get("source", {}),
+                               "counterexample": rule.get("counterexample")},
+    )]
+
+
 @evaluator("cast_wall_uniformity")
 def cast_wall_uniformity(features: list[Feature], rule: dict, ctx: dict) -> list[Finding]:
     """DFM-129：铸件壁厚均匀性——厚薄比不超过上限。"""

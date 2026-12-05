@@ -36,13 +36,13 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 
 | 模块 | 状态 |
 |---|---|
-| 规则库 | **73 条**（DFM 30 / DFA 10 / PLA 6 / SHM 4 / TOL 11 / AM 4 / ASM 8），按 **7 个方面**组织，含 `scope.process` |
+| 规则库 | **75 条**（DFM 30 / DFA 10 / PLA 6 / SHM 4 / TOL 13 / AM 4 / ASM 8），按 **7 个方面**组织，含 `scope.process` |
 | 规则格式 | v1（含 severity/detector/samples 等 8 个新字段） |
 | 检测器 | **38 个实现**：faces.classify、hole.detect、dims.bbox、fillet.radius_set、boundary.distance、hole.opening、clearance.tool_access、chamfer.lead_in、wall.thickness、draft.angle、bend.detect、hole.to_bend、hole.spacing、shaft.slender、visibility.undercut、overhang.angle、cavity.detect、assembly.interference、motion.interference、assembly.extractability、bend.radius、bend.height、fillet.kind、boss.detect、symmetry.test、edge.sharp、hole.crossing、assembly.contacts、shaft.crossholes、shaft.step_undercut、assembly.sequence、keepout.check、tolerance.chain、edge.convex_sharp、assembly.gap、frame.tube、column.check |
-| 正反样例 | **69 组**（每条可执行规则一对 bad/ok） |
+| 正反样例 | **71 组**（每条可执行规则一对 bad/ok） |
 | 公差引擎 | L0 算术 + L1 分配**已跑通**（WC/RSS/修正/MC/最小成本分配） |
 | STEP 探针 | 已跑通（OCP 读 B-rep、零件数、接触对、面类型） |
-| 管线 | S0–S3 + S7 **已可整包运行**（`scripts/fitspace_check.py`）：69 条规则、7 个方面 |
+| 管线 | S0–S3 + S7 **已可整包运行**（`scripts/fitspace_check.py`）：71 条规则、7 个方面 |
 | 知识库 | 4 本书已抽文本（Boothroyd/Chase×2/Meyer）；钟元 OCR 完成（324 页） |
 | 真实零件 | **NIST AM Bench 3 件**（公共领域）验证：暴露工艺错配误报 → 已加 `requires` 闸与「未验证」章节 |
 | 产品壳 | **CLI + MCP（stdio，5 工具）**；知识入库脚本 `knowledge_ingest.py` |
@@ -122,7 +122,7 @@ fitspace check assembly.step --packs assembly,dfm --out report/
 | `injection` | 注塑件设计 | 6 | 6 |
 | `sheetmetal` | 钣金件设计 | 4 | 4 |
 | `assembly` | 装配设计（干涉/运动/装入性/缝隙/方通/门隙/转盘/立柱） | 18 | 15 |
-| `tolerance` | 公差分析（链输入） | 11 | 11 |
+| `tolerance` | 公差分析（链输入/统计法/等分配） | 13 | 13 |
 | `am` | 增材制造（悬垂/壁厚/孔径/排粉） | 4 | 4 |
 
 > 旧的 `packs.json` 保留兼容，新代码只读 `aspects.json`。

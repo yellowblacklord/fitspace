@@ -1,0 +1,58 @@
+{
+  "id": "TOL-313",
+  "title": "等公差分配：各环 ≤ 平均公差且回代不超 T0",
+  "category": "tolerance",
+  "applies_to": "declared_chain",
+  "evidence_required": [
+    "分配方法",
+    "T0",
+    "各环公差与传递系数"
+  ],
+  "predicate": "声明按等公差分配的链：极值法 Tav=T0/Σ|ξ|、统计法 Tav=T0/√m；各环 T_i ≤ Tav，且回代 Σ|ξ|T_i ≤ T0",
+  "verdict": {
+    "fail_if": "存在环公差超平均公差，或回代超 T0",
+    "pass_if": "全部满足",
+    "na_if": "链未声明分配方法"
+  },
+  "counterexample": "T0=0.2 却给某一环 0.1（平均 0.067）：该环吃掉全部余量，其余环无公差可分。",
+  "source": {
+    "type": "handbook",
+    "title": "机械设计手册（第六版）",
+    "locator": "第2篇第4章 · 等公差分配",
+    "quote": "各环公差取平均公差 T0/Σ|ξ|",
+    "note": ""
+  },
+  "confidence": "high",
+  "automatable": "full",
+  "process": "tolerance",
+  "severity": "minor",
+  "evidence_spec": [
+    "方法",
+    "T0",
+    "各环"
+  ],
+  "detector": {
+    "name": "tolerance.chain",
+    "params": {}
+  },
+  "evaluator": {
+    "id": "tol_equal_allocation"
+  },
+  "thresholds": {
+    "default": {
+      "rel_tol": 0.01
+    }
+  },
+  "samples": {
+    "violating": "samples/TOL-313/bad.json",
+    "passing": "samples/TOL-313/ok.json"
+  },
+  "precision_target": 0.95,
+  "version": "1.0.0",
+  "supersedes": null,
+  "aspect": "tolerance",
+  "aspect_name": "公差分析",
+  "scope": {
+    "process": "tolerance"
+  }
+}

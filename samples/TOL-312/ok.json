@@ -1,0 +1,37 @@
+{
+  "chain_id": "tol-312-ok",
+  "model": "rss_corrected",
+  "confidence": 99.73,
+  "k0": 1.0,
+  "TASM": {
+    "value": 0.2
+  },
+  "components": [
+    {
+      "id": "A",
+      "nominal": 40.0,
+      "tol": 0.1,
+      "sign": 1,
+      "dist": "normal",
+      "k": 1.0
+    },
+    {
+      "id": "B",
+      "nominal": 12.0,
+      "tol": 0.05,
+      "sign": 1,
+      "dist": "normal",
+      "k": 1.0
+    },
+    {
+      "id": "C",
+      "nominal": 25.0,
+      "tol": 0.08,
+      "sign": -1,
+      "dist": "normal",
+      "k": 1.0
+    }
+  ],
+  "statistical": true,
+  "mode": "analysis"
+}

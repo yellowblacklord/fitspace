@@ -1,0 +1,30 @@
+{
+  "chain_id": "tol-313-ok",
+  "model": "wc",
+  "allocation": "wc",
+  "TASM": {
+    "value": 0.2
+  },
+  "components": [
+    {
+      "id": "A",
+      "nominal": 40.0,
+      "tol": 0.06,
+      "sign": 1
+    },
+    {
+      "id": "B",
+      "nominal": 12.0,
+      "tol": 0.06,
+      "sign": 1
+    },
+    {
+      "id": "C",
+      "nominal": 25.0,
+      "tol": 0.06,
+      "sign": -1
+    }
+  ],
+  "mode": "allocation",
+  "back_substitution": true
+}

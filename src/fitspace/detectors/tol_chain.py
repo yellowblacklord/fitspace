@@ -44,6 +44,7 @@ def tolerance_chain(shape, params: dict) -> list[Feature]:
     abs_nom = sum(abs(c["nominal"]) for c in comps)
     return [Feature(type="tol_chain", id="tol_chain",
                     measurements={
+                        "raw": d,
                         "chain_id": chain.chain_id,
                         "model": raw_model,
                         "model_declared": "model" in d,
