@@ -1,0 +1,28 @@
+{
+ "AMB2022-01-AMMT-PartCAD.STEP::am": {
+  "rules": {
+   "AM-601": 1
+  }
+ },
+ "AMB2022-01-AMMT-PartCAD.STEP::cnc": {
+  "rules": {
+   "DFM-105": 1
+  }
+ },
+ "AMB2022-01-AMMT-RecoaterGuideCAD.STEP::am": {
+  "rules": {
+   "AM-601": 1
+  }
+ },
+ "AMB2022-01-AMMT-PlateLayoutAssy.STEP::general": {
+  "rules": {
+   "DFM-003": 4,
+   "DFM-005": 1
+  }
+ },
+ "AMB2022-01-AMMT-PlateLayoutAssy.STEP::am": {
+  "rules": {
+   "AM-601": 1
+  }
+ }
+}

@@ -42,6 +42,8 @@ def main():
                               "--dir", "spec/checks/draft"]),
         ("逐规则 CI", [os.path.join(ROOT, "scripts", "ci_rules.py")]),
     ]
+    steps.append(("真实零件冒烟（golden）",
+                  [os.path.join(ROOT, "scripts", "real_smoke.py")]))
     if not a.skip_aspects:
         steps.append(("方面级 CI（严格）", [os.path.join(ROOT, "scripts", "ci_aspects.py"), "--strict"]))
 
